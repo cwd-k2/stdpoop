@@ -49,8 +49,8 @@ grep -q 'POOPD_OPTS' "$DIST/default/stdpoop" || { echo "FAIL"; exit 1; }
 echo "PASS: default"
 
 echo "=== debian scripts ==="
-[ -x "$DIST/debian/postinst" ] || chmod +x "$DIST/debian/postinst"
-[ -x "$DIST/debian/prerm" ] || chmod +x "$DIST/debian/prerm"
+[ -x "$DIST/debian/postinst" ] || { echo "FAIL: postinst not executable"; exit 1; }
+[ -x "$DIST/debian/prerm" ] || { echo "FAIL: prerm not executable"; exit 1; }
 head -1 "$DIST/debian/postinst" | grep -q '#!/bin/sh' || { echo "FAIL: postinst shebang"; exit 1; }
 head -1 "$DIST/debian/prerm" | grep -q '#!/bin/sh' || { echo "FAIL: prerm shebang"; exit 1; }
 echo "PASS: debian scripts"
