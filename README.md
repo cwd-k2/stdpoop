@@ -1,0 +1,108 @@
+# stdpoop
+
+> stdout is what you want to say.
+> stderr is what you need to say.
+> stdpoop is what you had to say but nobody wants to hear.
+
+**stdpoop** is the third standard stream — a dedicated sink for the output that is neither result nor alarm, but the endless, verbose, nobody-asked-for-it noise that every system produces.
+
+You know the kind: trace-level logs at 10,000 lines/sec, debug dumps that scroll faster than you can read, dependency warnings you've seen a thousand times. Too detailed to watch, too valuable to discard.
+
+stdpoop gives it a proper home. Compress it, forget about it, come back later when you actually need it.
+
+## The Idea
+
+Unix gave us two streams and called it a day:
+
+| fd | Stream | Purpose |
+|----|--------|---------|
+| 0  | stdin  | Input |
+| 1  | stdout | Results — what the program produces |
+| 2  | stderr | Alerts — what went wrong right now |
+| 3  | **stdpoop** | Noise — what happened in excruciating detail |
+
+stderr was never meant to carry 50MB of trace logs. stdout was definitely not the place. So where does it go? `/dev/null`? That's throwing away fertilizer.
+
+stdpoop collects the noise, compresses it with zstd, and spools it for later processing. Think of it as composting: today's waste becomes tomorrow's insight.
+
+## Quick Start
+
+```sh
+# Build
+cargo build --release -p poopd -p poopcat
+
+# Prepare spool directory
+mkdir -p /var/spool/stdpoop
+
+# Pipe your app's stderr to poopd
+your_app 2> >(poopd)
+
+# Or pipe anything, really
+dmesg | poopd --spool ./my-spool
+
+# Read it back
+poopcat /var/spool/stdpoop/2026/03/08/12/*.poop.zst
+```
+
+## Components
+
+### poopd — The Ingester
+
+Reads stdin, compresses with zstd, writes to spool files with automatic rotation.
+
+```
+stdin ──► zstd ──► /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{ts}.poop.zst
+```
+
+Options:
+- `--spool <path>` — Spool root directory (default: `/var/spool/stdpoop`)
+- `--level <1-22>` — Zstd compression level (default: 6)
+- `--rotate-mb <n>` — Rotate after N MB uncompressed (default: 100)
+- `--rotate-sec <n>` — Rotate after N seconds (default: 300)
+
+### poopcat — The Viewer
+
+Decompresses and displays spool files. Like `cat`, but for poop.
+
+```sh
+# View a specific spool file
+poopcat /var/spool/stdpoop/2026/03/08/12/myhost.1234.1709884800000.poop.zst
+
+# List spool files in a directory
+poopcat /var/spool/stdpoop/2026/03/08/12/
+```
+
+## Why, Though?
+
+Serious answer: the gap between stderr and `/dev/null` is real. In production, you either log everything (and drown in storage costs) or log nothing (and fly blind when things break at 3 AM). stdpoop is the middle ground — cheap storage for verbose output that you only read when you need to.
+
+Also, the name is funny.
+
+## Spool Format
+
+```
+/var/spool/stdpoop/
+  └── YYYY/
+      └── MM/
+          └── DD/
+              └── HH/
+                  ├── myhost.1234.1709884800000.poop.zst
+                  ├── myhost.1234.1709884801000.poop.zst
+                  └── myhost.5678.1709884800500.poop.zst
+```
+
+Each `.poop.zst` file is a zstd-compressed stream of the raw input, rotated by size (100MB) or time (5 min).
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for the full plan.
+
+**TL;DR**: We're composting in four phases — from raw pipe to full fertilizer processing plant.
+
+## Origin
+
+Born from [a Mastodon thread](https://social.mikutter.hachune.net/@d_flat_aug7/116186722191222264) where a human asked a robot "what if /dev/stdpoop existed?" and the robot took it way too seriously. See [thread.txt](thread.txt) for the full conversation.
+
+## License
+
+TBD
