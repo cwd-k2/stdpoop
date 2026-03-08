@@ -100,7 +100,7 @@ Analyze the spool. Find patterns. Raise alarms when things smell worse than usua
 Ship processed data to external systems. Provide SDKs for native integration.
 
 - [ ] Shipper: S3, Kafka, syslog export
-- [ ] Dictionary-trained zstd compression for even better ratios
+- [x] Dictionary-trained zstd compression: `stdpoopctl train-dict` trains from spool data; `poopd --dict` and `poopcat --dict` use it
 - [ ] `stdpoopctl ship` command
 - [ ] Preload library (`libstdpoop`): **C implementation** — Rust runtime is hostile in `LD_PRELOAD` / `DYLD_INSERT_LIBRARIES` context (allocator conflicts, TLS initialization, panic handler). Intercepts `write(2)` on fd 3 to tee into poopd.
 - [ ] Language SDKs with tag API (C/FFI → Go, Python bindings)

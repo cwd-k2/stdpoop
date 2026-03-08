@@ -3,8 +3,16 @@ use std::process::{Command, Stdio};
 
 /// Decompress a .poop.zst file and return its content as a String.
 fn decompress(path: &std::path::Path) -> String {
+    decompress_with_dict(path, None)
+}
+
+fn decompress_with_dict(path: &std::path::Path, dict: Option<&[u8]>) -> String {
     let file = std::fs::File::open(path).unwrap();
-    let mut decoder = zstd::Decoder::new(file).unwrap();
+    let mut decoder = if let Some(d) = dict {
+        zstd::Decoder::with_dictionary(std::io::BufReader::new(file), d).unwrap()
+    } else {
+        zstd::Decoder::new(file).unwrap()
+    };
     let mut content = String::new();
     std::io::Read::read_to_string(&mut decoder, &mut content).unwrap();
     content
@@ -128,6 +136,69 @@ fn spool_file_has_valid_zstd_frame() {
     // If finish() wasn't called, this decompress would fail
     let content = decompress(&files[0]);
     assert_eq!(content.trim(), "frame integrity check");
+}
+
+#[test]
+fn dictionary_compression_roundtrip() {
+    let spool1 = tempfile::tempdir().unwrap();
+
+    // Step 1: Create spool files without dictionary (training data)
+    let mut child = Command::new(env!("CARGO_BIN_EXE_poopd"))
+        .args(["--spool", spool1.path().to_str().unwrap()])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        for i in 0..200 {
+            writeln!(stdin, "2026-03-08T12:00:00Z INFO service=api request_id={i:08x} handler=/api/v1/users status=200 latency=42ms").unwrap();
+        }
+    }
+    child.wait().unwrap();
+
+    let training_files = find_zst_files(spool1.path());
+    assert!(!training_files.is_empty());
+
+    // Step 2: Train dictionary from the spool data
+    let training_data = decompress(&training_files[0]);
+    let samples: Vec<&[u8]> = training_data.lines().map(|l| l.as_bytes()).collect();
+    let dict = zstd::dict::from_samples(&samples, 65536).unwrap();
+
+    let dict_path = spool1.path().join("dict.zstd");
+    std::fs::write(&dict_path, &dict).unwrap();
+
+    // Step 3: Compress new data WITH dictionary
+    let spool2 = tempfile::tempdir().unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_poopd"))
+        .args([
+            "--spool",
+            spool2.path().to_str().unwrap(),
+            "--dict",
+            dict_path.to_str().unwrap(),
+        ])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        for i in 0..50 {
+            writeln!(stdin, "2026-03-08T13:00:00Z INFO service=api request_id={i:08x} handler=/api/v1/users status=200 latency=42ms").unwrap();
+        }
+    }
+    child.wait().unwrap();
+
+    let dict_files = find_zst_files(spool2.path());
+    assert!(!dict_files.is_empty());
+
+    // Step 4: Decompress WITH dictionary
+    let content = decompress_with_dict(&dict_files[0], Some(&dict));
+    let lines: Vec<&str> = content.lines().collect();
+    assert_eq!(lines.len(), 50);
+    assert!(lines[0].contains("request_id=00000000"));
 }
 
 #[test]

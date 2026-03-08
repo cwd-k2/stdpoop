@@ -43,6 +43,10 @@ struct Opt {
     #[arg(long)]
     tags: bool,
 
+    /// Path to zstd dictionary for compression
+    #[arg(long)]
+    dict: Option<PathBuf>,
+
     /// Create /dev/stdpoop as a named FIFO and read from it
     #[arg(long)]
     device: Option<PathBuf>,
@@ -55,7 +59,7 @@ struct SpoolFile {
 }
 
 impl SpoolFile {
-    fn open(spool_base: &std::path::Path, level: i32) -> Result<Self> {
+    fn open(spool_base: &std::path::Path, level: i32, dict: Option<&[u8]>) -> Result<Self> {
         let host = hostname::get()
             .unwrap_or_default()
             .to_string_lossy()
@@ -70,7 +74,11 @@ impl SpoolFile {
 
         let file = fs::File::create(&path)
             .with_context(|| format!("failed to create spool file: {}", path.display()))?;
-        let encoder = zstd::Encoder::new(file, level)?;
+        let encoder = if let Some(dict_data) = dict {
+            zstd::Encoder::with_dictionary(file, level, dict_data)?
+        } else {
+            zstd::Encoder::new(file, level)?
+        };
 
         Ok(Self {
             encoder,
@@ -172,6 +180,7 @@ fn run(opt: Opt) -> Result<()> {
     let cli_rotate_mb = opt.rotate_mb;
     let cli_rotate_sec = opt.rotate_sec;
     let cli_tags = opt.tags;
+    let cli_dict = opt.dict;
     let config_path = opt.config;
     let device_path = opt.device;
 
@@ -187,6 +196,10 @@ fn run(opt: Opt) -> Result<()> {
     let mut rotate_sec = config.spool.rotate_sec;
     let mut compress_level = config.compress.level;
     let mut spool_dir = config.spool.dir.clone();
+    let dict_path = cli_dict.as_ref().or(config.compress.dict.as_ref());
+    let mut dict_data = dict_path
+        .map(|p| fs::read(p).with_context(|| format!("loading dictionary {}", p.display())))
+        .transpose()?;
     let mut router = Router::new(config.route.rules.clone());
     let mut redactor = Redactor::new(&config.redact.rules)?;
     let mut use_tags = cli_tags || !config.route.rules.is_empty() || !redactor.is_empty();
@@ -217,7 +230,7 @@ fn run(opt: Opt) -> Result<()> {
     };
 
     let mut reader = io::BufReader::new(input);
-    let mut current: Option<SpoolFile> = Some(SpoolFile::open(&spool_dir, compress_level)?);
+    let mut current: Option<SpoolFile> = Some(SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref())?);
     let mut line_buf = Vec::new();
 
     loop {
@@ -248,6 +261,17 @@ fn run(opt: Opt) -> Result<()> {
                     rotate_sec = new_config.spool.rotate_sec;
                     compress_level = new_config.compress.level;
                     spool_dir = new_config.spool.dir.clone();
+                    dict_data = new_config
+                        .compress
+                        .dict
+                        .as_ref()
+                        .and_then(|p| match fs::read(p) {
+                            Ok(d) => Some(d),
+                            Err(e) => {
+                                eprintln!("poopd: dictionary reload failed: {e}");
+                                None
+                            }
+                        });
                     eprintln!("poopd: config reloaded");
                 }
                 Err(e) => eprintln!("poopd: config reload failed: {e}"),
@@ -301,7 +325,7 @@ fn run(opt: Opt) -> Result<()> {
 
         // Write with ENOSPC resilience: if no spool file, try to recover
         if current.is_none() {
-            match SpoolFile::open(&spool_dir, compress_level) {
+            match SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref()) {
                 Ok(sf) => {
                     eprintln!("poopd: spool recovered, resuming writes");
                     current = Some(sf);
@@ -329,7 +353,7 @@ fn run(opt: Opt) -> Result<()> {
             {
                 eprintln!("poopd: spool finish error: {e}");
             }
-            match SpoolFile::open(&spool_dir, compress_level) {
+            match SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref()) {
                 Ok(sf) => current = Some(sf),
                 Err(e) => eprintln!("poopd: cannot rotate spool: {e}"),
             }

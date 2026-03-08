@@ -35,6 +35,10 @@ struct Opt {
     /// List files only, don't print contents
     #[arg(long, short = 'l')]
     list: bool,
+
+    /// Path to zstd dictionary for decompression
+    #[arg(long)]
+    dict: Option<PathBuf>,
 }
 
 struct Filters {
@@ -115,14 +119,25 @@ impl Filters {
     }
 }
 
-fn cat_poop(path: &std::path::Path, filters: &Filters) -> Result<()> {
+fn open_decoder(
+    path: &std::path::Path,
+    dict: Option<&[u8]>,
+) -> Result<zstd::Decoder<'static, io::BufReader<fs::File>>> {
     let file = fs::File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
-    let decoder = zstd::Decoder::new(file)?;
+    let decoder = if let Some(dict_data) = dict {
+        zstd::Decoder::with_dictionary(io::BufReader::new(file), dict_data)?
+    } else {
+        zstd::Decoder::new(file)?
+    };
+    Ok(decoder)
+}
+
+fn cat_poop(path: &std::path::Path, filters: &Filters, dict: Option<&[u8]>) -> Result<()> {
     let stdout = io::stdout();
     let mut out = stdout.lock();
 
     if filters.is_active() {
-        // Line-by-line filtering
+        let decoder = open_decoder(path, dict)?;
         let reader = io::BufReader::new(decoder);
         for line in reader.lines() {
             let line = line?;
@@ -132,8 +147,7 @@ fn cat_poop(path: &std::path::Path, filters: &Filters) -> Result<()> {
             }
         }
     } else {
-        // Fast path: stream without parsing
-        let mut decoder = zstd::Decoder::new(fs::File::open(path)?)?;
+        let mut decoder = open_decoder(path, dict)?;
         let mut buf = [0u8; 8192];
         loop {
             let n = decoder.read(&mut buf)?;
@@ -155,16 +169,22 @@ fn list_files(dir: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
-fn cat_directory(dir: &std::path::Path, filters: &Filters) -> Result<()> {
+fn cat_directory(dir: &std::path::Path, filters: &Filters, dict: Option<&[u8]>) -> Result<()> {
     let files = spool::list_spool_files(dir)?;
     for f in files {
-        cat_poop(&f, filters)?;
+        cat_poop(&f, filters, dict)?;
     }
     Ok(())
 }
 
 fn run(opt: Opt) -> Result<()> {
     let filters = Filters::from_opt(&opt)?;
+    let dict_data = opt
+        .dict
+        .as_ref()
+        .map(|p| fs::read(p).with_context(|| format!("loading dictionary {}", p.display())))
+        .transpose()?;
+    let dict = dict_data.as_deref();
 
     if opt.list {
         if opt.path.is_dir() {
@@ -174,9 +194,9 @@ fn run(opt: Opt) -> Result<()> {
             Ok(())
         }
     } else if opt.path.is_dir() {
-        cat_directory(&opt.path, &filters)
+        cat_directory(&opt.path, &filters, dict)
     } else {
-        cat_poop(&opt.path, &filters)
+        cat_poop(&opt.path, &filters, dict)
     }
 }
 

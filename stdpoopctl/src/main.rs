@@ -50,6 +50,24 @@ enum Cmd {
         #[arg(long)]
         webhook: Option<String>,
     },
+    /// Train a zstd dictionary from recent spool data
+    TrainDict {
+        /// Spool directory
+        #[arg(long)]
+        spool: Option<PathBuf>,
+        /// Output dictionary path
+        #[arg(long, default_value = "/etc/stdpoop/dict.zstd")]
+        output: PathBuf,
+        /// Maximum dictionary size in bytes
+        #[arg(long, default_value_t = 65536)]
+        max_size: usize,
+        /// Look back this many minutes for training samples
+        #[arg(long, default_value_t = 60)]
+        minutes: u64,
+        /// Maximum number of samples to collect
+        #[arg(long, default_value_t = 1000)]
+        max_samples: usize,
+    },
     /// Compact old spool files (remove files older than max_age)
     Compact {
         /// Spool directory
@@ -274,6 +292,55 @@ fn parse_duration_hours(s: &str) -> Result<i64> {
     }
 }
 
+// ── Train Dict ──
+
+fn train_dict(
+    spool_dir: &std::path::Path,
+    minutes: u64,
+    max_samples: usize,
+    max_size: usize,
+) -> Result<Vec<u8>> {
+    let files = spool::list_spool_files(spool_dir)?;
+    let cutoff = Utc::now() - Duration::minutes(minutes as i64);
+    let mut samples: Vec<Vec<u8>> = Vec::new();
+
+    for f in &files {
+        if samples.len() >= max_samples {
+            break;
+        }
+        let meta = std::fs::metadata(f)?;
+        if let Ok(modified) = meta.modified() {
+            let modified: chrono::DateTime<Utc> = modified.into();
+            if modified < cutoff {
+                continue;
+            }
+        }
+
+        let file = std::fs::File::open(f)?;
+        let decoder = zstd::Decoder::new(file)?;
+        let reader = std::io::BufReader::new(decoder);
+
+        for line in reader.lines() {
+            if samples.len() >= max_samples {
+                break;
+            }
+            samples.push(line?.into_bytes());
+        }
+    }
+
+    if samples.is_empty() {
+        anyhow::bail!("no samples found — check spool directory and time range");
+    }
+
+    eprintln!(
+        "stdpoopctl: training dictionary from {} samples",
+        samples.len()
+    );
+    let dict = zstd::dict::from_samples(&samples, max_size)
+        .context("dictionary training failed")?;
+    Ok(dict)
+}
+
 // ── Alert ──
 
 fn send_alert(url: &str, report: &StinkReport) -> Result<()> {
@@ -348,6 +415,27 @@ fn run(opt: Opt) -> Result<()> {
                     report.score, config.alert.stink_threshold
                 );
             }
+        }
+        Cmd::TrainDict {
+            spool,
+            output,
+            max_size,
+            minutes,
+            max_samples,
+        } => {
+            let spool_dir = spool.unwrap_or(config.spool.dir);
+            let dict = train_dict(&spool_dir, minutes, max_samples, max_size)?;
+            if let Some(parent) = output.parent() {
+                std::fs::create_dir_all(parent)
+                    .with_context(|| format!("creating {}", parent.display()))?;
+            }
+            std::fs::write(&output, &dict)
+                .with_context(|| format!("writing dictionary to {}", output.display()))?;
+            eprintln!(
+                "stdpoopctl: dictionary written to {} ({} bytes)",
+                output.display(),
+                dict.len()
+            );
         }
         Cmd::Compact {
             spool,
