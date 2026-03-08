@@ -45,14 +45,24 @@ docker-test: docker-build
 		-c 'poopcat $$(find /var/spool/stdpoop -name "*.zst" | head -1)'
 	@echo "=== passed ==="
 
-docker-test-libstdpoop: docker-build
+docker-test-libstdpoop:
 	@echo "=== libstdpoop LD_PRELOAD test ==="
-	@docker run --rm \
+	docker run --rm \
 		-v $(CURDIR)/libstdpoop:/libstdpoop:ro \
-		--entrypoint sh $(BUILDER_IMG) -c '\
-		apt-get update -qq && apt-get install -y -qq gcc >/dev/null 2>&1; \
-		cd /tmp && cp -r /libstdpoop/* . && \
-		make SONAME=libstdpoop.so "LDFLAGS=-ldl" && make test'
+		gcc:latest bash -c 'set -ex; \
+		cd /tmp; \
+		cp /libstdpoop/*.c .; \
+		gcc -shared -fPIC -O2 -o libstdpoop.so stdpoop.c -ldl; \
+		gcc -O2 -o test_write3 test_write3.c; \
+		FIFO=/tmp/stdpoop-fifo; \
+		mkfifo $$FIFO; \
+		cat $$FIFO > /tmp/output & \
+		sleep 0.2; \
+		LD_PRELOAD=./libstdpoop.so STDPOOP_TARGET=$$FIFO ./test_write3 3>/dev/null; \
+		sleep 0.3; \
+		OUTPUT=$$(cat /tmp/output); \
+		rm -f $$FIFO /tmp/output; \
+		[ "$$OUTPUT" = "hello from fd 3" ] && echo "PASS: LD_PRELOAD tee verified via FIFO"'
 
 docker-test-sigterm: docker-build
 	@echo "=== SIGTERM smoke test ==="
