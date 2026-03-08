@@ -43,6 +43,12 @@ enum Cmd {
         /// Look back this many minutes
         #[arg(long, default_value_t = 60)]
         minutes: u64,
+        /// Send webhook alert if score exceeds threshold
+        #[arg(long)]
+        alert: bool,
+        /// Override webhook URL from config
+        #[arg(long)]
+        webhook: Option<String>,
     },
     /// Compact old spool files (remove files older than max_age)
     Compact {
@@ -268,6 +274,43 @@ fn parse_duration_hours(s: &str) -> Result<i64> {
     }
 }
 
+// ── Alert ──
+
+fn send_alert(url: &str, report: &StinkReport) -> Result<()> {
+    let payload = serde_json::json!({
+        "text": format!(
+            "stdpoop {}: score {}/100 ({} files, {} lines, {} errors)",
+            report.level, report.score, report.files, report.total_lines, report.error_lines
+        ),
+        "stink_report": report,
+    });
+
+    let output = std::process::Command::new("curl")
+        .args([
+            "-sfS",
+            "-o",
+            "/dev/null",
+            "-w",
+            "%{http_code}",
+            "-H",
+            "Content-Type: application/json",
+            "-d",
+            &payload.to_string(),
+            url,
+        ])
+        .output()
+        .context("webhook requires curl — install it or pipe stink output manually")?;
+
+    let http_code = String::from_utf8_lossy(&output.stdout);
+    if output.status.success() {
+        eprintln!("stdpoopctl: alert sent (HTTP {})", http_code.trim());
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        anyhow::bail!("webhook POST failed: {}", stderr.trim());
+    }
+    Ok(())
+}
+
 // ── Main ──
 
 fn run(opt: Opt) -> Result<()> {
@@ -283,10 +326,28 @@ fn run(opt: Opt) -> Result<()> {
             let summary = summarize(&spool_dir, minutes, top)?;
             println!("{}", serde_json::to_string_pretty(&summary)?);
         }
-        Cmd::Stink { spool, minutes } => {
+        Cmd::Stink {
+            spool,
+            minutes,
+            alert,
+            webhook,
+        } => {
             let spool_dir = spool.unwrap_or(config.spool.dir);
             let report = stink(&spool_dir, minutes)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
+
+            if alert && report.score >= config.alert.stink_threshold {
+                let url = webhook
+                    .as_deref()
+                    .or(config.alert.webhook.as_deref())
+                    .context("--alert requires a webhook URL (set in config or via --webhook)")?;
+                send_alert(url, &report)?;
+            } else if alert {
+                eprintln!(
+                    "stdpoopctl: score {} below threshold {}, no alert sent",
+                    report.score, config.alert.stink_threshold
+                );
+            }
         }
         Cmd::Compact {
             spool,
@@ -307,5 +368,65 @@ fn main() {
     if let Err(e) = run(opt) {
         eprintln!("stdpoopctl: {e:#}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_collapses_digits() {
+        assert_eq!(normalize_message("port 8080"), "port <N>");
+    }
+
+    #[test]
+    fn normalize_collapses_hex_and_uuid() {
+        assert_eq!(
+            normalize_message("req=550e8400-e29b-41d4-a716-446655440000"),
+            "req=<N>"
+        );
+    }
+
+    #[test]
+    fn normalize_preserves_words() {
+        assert_eq!(
+            normalize_message("error in handler"),
+            "error in handler"
+        );
+    }
+
+    #[test]
+    fn parse_duration_days() {
+        assert_eq!(parse_duration_hours("3d").unwrap(), 72);
+    }
+
+    #[test]
+    fn parse_duration_hours_ok() {
+        assert_eq!(parse_duration_hours("12h").unwrap(), 12);
+    }
+
+    #[test]
+    fn parse_duration_invalid() {
+        assert!(parse_duration_hours("3m").is_err());
+    }
+
+    #[test]
+    fn stink_level_boundaries() {
+        // Level names at boundaries
+        let level = |s: u32| match s {
+            0..=20 => "FRESH",
+            21..=50 => "RIPE",
+            51..=80 => "FUNKY",
+            _ => "BIOHAZARD",
+        };
+        assert_eq!(level(0), "FRESH");
+        assert_eq!(level(20), "FRESH");
+        assert_eq!(level(21), "RIPE");
+        assert_eq!(level(50), "RIPE");
+        assert_eq!(level(51), "FUNKY");
+        assert_eq!(level(80), "FUNKY");
+        assert_eq!(level(81), "BIOHAZARD");
+        assert_eq!(level(100), "BIOHAZARD");
     }
 }

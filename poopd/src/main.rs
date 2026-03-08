@@ -288,6 +288,9 @@ fn run(opt: Opt) -> Result<()> {
             if !redactor.is_empty() {
                 let mut redacted = tagged.clone();
                 redacted.payload = redactor.redact(&tagged.payload);
+                for value in redacted.tags.values_mut() {
+                    *value = redactor.redact(value);
+                }
                 redacted.to_line().into_bytes()
             } else {
                 tagged.to_line().into_bytes()

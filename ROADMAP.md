@@ -82,9 +82,10 @@ Analyze the spool. Find patterns. Raise alarms when things smell worse than usua
 - [x] `stdpoopctl stink`: Stink Score computation (`volume × error_density × novelty`)
 - [x] `stdpoopctl compact`: spool aging and cleanup
 
-### Extensions (planned)
+### Extensions
 
-- [ ] Webhook / Slack alert integration (stink score → action)
+- [x] Webhook alert integration: `stdpoopctl stink --alert` sends POST to configured webhook when score exceeds threshold (uses curl; Slack-compatible JSON payload)
+- [x] Tag value redaction: `Redactor` now applies to tag values as well as payload (prevents PII leaking in `#[user=alice@corp.com]`)
 - [ ] MinHash for similar message clustering (cardinality reduction)
 - [ ] Count-Min Sketch for frequency at scale (>1K unique patterns; HashMap suffices below this)
 
