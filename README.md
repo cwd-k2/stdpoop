@@ -135,7 +135,7 @@ Each `.poop.zst` file is a zstd-compressed stream of the raw input, rotated by s
 All tests run in Docker. No local Rust toolchain required.
 
 ```sh
-make docker-test          # Unit + integration tests (49 tests)
+make docker-test          # Unit + integration tests (70 tests)
 make docker-test-all      # Full test suite (unit, integration, socket, sigterm, deb, workload)
 make docker-bench         # Throughput benchmark (compression/line size/writer scaling)
 make docker-stress        # Stress tests (rotation + SIGHUP reload under sustained load)

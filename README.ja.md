@@ -135,7 +135,7 @@ your_app 3>/dev/stdpoop
 すべてのテストは Docker で実行します。ローカルの Rust ツールチェインは不要。
 
 ```sh
-make docker-test          # ユニット + 統合テスト (49テスト)
+make docker-test          # ユニット + 統合テスト (70テスト)
 make docker-test-all      # フルテストスイート (ユニット, 統合, socket, sigterm, deb, workload)
 make docker-bench         # スループットベンチマーク (圧縮/行サイズ/ライタースケーリング)
 make docker-stress        # ストレステスト (ローテーション + SIGHUP リロード)
@@ -151,16 +151,6 @@ make docker-stress        # ストレステスト (ローテーション + SIGHU
 | `build-compost.sh` | 任意のビルドコマンドをラップ。コンパイラ警告や依存解決のノイズを stdpoop へ。 |
 | `poop-tee.sh` | 汎用ラッパー。stderr をターミナルと poopd の両方に tee する。 |
 | `stink-check.sh` | Phase 3 のプロトタイプ。最近のスプールから「臭気スコア」を算出。あなたのシステム、どれくらい臭い？ |
-
-## ロードマップ
-
-完全な計画は [ROADMAP.ja.md](ROADMAP.ja.md) を参照。
-
-**要約**: 全5フェーズ完了 — 生パイプから堅牢なパッケージ済み Linux 市民へ。収集、分別、堅牢化、堆肥化、施肥、統合。
-
-## 発端
-
-[Mastodon のスレッド](https://social.mikutter.hachune.net/@d_flat_aug7/116186722191222264)で人間がロボに「/dev/stdpoop があったら何が広がる？」と聞いたら、ロボが本気で答えてしまったのが始まりです。全文は [thread.txt](thread.txt) をどうぞ。
 
 ## ライセンス
 
