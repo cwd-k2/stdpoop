@@ -2,11 +2,11 @@
 
 stdpoop is built in phases. Each phase is independently useful — you can stop at any point and still have a working system.
 
-The metaphor is composting. Phase 1 collects the waste. Phase 2 sorts it. Phase 3 turns it into something useful. Phase 4 ships the fertilizer.
+The metaphor is composting. Phase 1 collects the waste. Phase 2 sorts it. Phase 2.5 hardens the bin. Phase 3 turns it into something useful. Phase 4 ships the fertilizer.
 
 ---
 
-## Phase 1: Collect
+## Phase 1: Collect ✓
 
 *"It flows, it compresses, you can read it back. That's a start."*
 
@@ -21,7 +21,7 @@ The minimum viable poop: a pipe-based ingester that compresses stdin into zstd s
 
 ---
 
-## Phase 2: Sort
+## Phase 2: Sort ✓
 
 *"Not all poop is created equal."*
 
@@ -32,13 +32,41 @@ Add structure to the stream. Tag messages with metadata, route them by rules, re
 - [x] Auto-injection of `host`, `pid`, `ts` when tags are absent
 - [x] Rule engine: match tags → `drop` / `keep` / `tee(stdout|stderr)`
 - [x] Config file: `/etc/stdpoop/poopd.toml`
-- [x] Hot-reload on SIGHUP
 - [x] `poopcat` filters: by tag, time range, PID
 - [x] PII redaction: regex-based mask rules (`pattern → [REDACTED]`)
 - [x] `/dev/stdpoop` support via named FIFO (`poopd --device /dev/stdpoop`)
-- [ ] Preload library (`libstdpoop`) for transparent stderr interception
 
 **What you get**: Fine-grained control. Drop trace logs in production, keep them in dev. Filter by service, request ID, or severity. Write directly to `/dev/stdpoop` from any process.
+
+---
+
+## Phase 2.5: Harden ← CURRENT
+
+*"A cracked bin composts nothing."*
+
+Fix data-loss bugs and robustness gaps discovered through domain research before building further.
+
+### Critical (data integrity)
+
+- [x] **SIGTERM graceful shutdown**: trap SIGTERM → set shutdown flag → `finish()` zstd frame before exit. Second SIGTERM / SIGKILL for processes blocked on read (standard systemd `TimeoutStopSec` pattern).
+- [x] **SIGHUP config reload — actually apply**: rebuilds `Router` and `Redactor` from the new config, re-applies CLI overrides.
+- [x] **Tag value escaping**: backslash-escape for `,`, `]`, `\` in tag values. Both parser (`find_closing_bracket`, `split_unescaped`) and serializer (`escape_value`) updated.
+
+### Important (robustness)
+
+- [x] **ENOSPC awareness**: `Option<SpoolFile>` design — write/rotation errors degrade to line-dropping with stderr warning, auto-recovery on next successful open.
+- [x] **Timestamp precision**: `to_rfc3339_opts(SecondsFormat::Millis, true)` — aligned with spool filename milliseconds.
+- [x] **Compression level validation**: `clap::value_parser!(i32).range(1..=22)` — rejected at parse time.
+
+### Quality
+
+- [x] Integration tests: roundtrip, tag injection, zstd frame validity, compression level validation (4 tests in `poopd/tests/`)
+- [x] Fix clippy warnings: `if let` chains, derivable `Default` impls
+- [ ] SIGTERM smoke test in Docker (signal behaviour is platform-dependent)
+
+### Also fixed
+
+- [x] **Spool path double-nesting bug**: `SpoolFile::open` was passing `spool_dir()` result to `spool_path()` which calls `spool_dir()` again, producing doubled paths like `base/YYYY/MM/DD/YYYY/MM/DD/HH/file`. Fixed by passing `spool_base` directly.
 
 ---
 
@@ -48,11 +76,17 @@ Add structure to the stream. Tag messages with metadata, route them by rules, re
 
 Analyze the spool. Find patterns. Raise alarms when things smell worse than usual.
 
+### Core (implemented)
+
 - [x] `stdpoopctl summarize`: message frequency analysis with pattern normalization
 - [x] `stdpoopctl stink`: Stink Score computation (`volume × error_density × novelty`)
 - [x] `stdpoopctl compact`: spool aging and cleanup
-- [ ] Webhook / Slack alert integration
-- [ ] MinHash for similar message clustering
+
+### Extensions (planned)
+
+- [ ] Webhook / Slack alert integration (stink score → action)
+- [ ] MinHash for similar message clustering (cardinality reduction)
+- [ ] Count-Min Sketch for frequency at scale (>1K unique patterns; HashMap suffices below this)
 
 **What you get**: Your spool isn't just an archive — it's a signal. Stink Score tells you when something is rotting faster than usual, without you having to read a single line of logs.
 
@@ -66,8 +100,9 @@ Ship processed data to external systems. Provide SDKs for native integration.
 
 - [ ] Shipper: S3, Kafka, syslog export
 - [ ] Dictionary-trained zstd compression for even better ratios
-- [ ] Language SDKs with tag API (Rust, C/FFI, Go, Python)
 - [ ] `stdpoopctl ship` command
+- [ ] Preload library (`libstdpoop`): **C implementation** — Rust runtime is hostile in `LD_PRELOAD` / `DYLD_INSERT_LIBRARIES` context (allocator conflicts, TLS initialization, panic handler). Intercepts `write(2)` on fd 3 to tee into poopd.
+- [ ] Language SDKs with tag API (C/FFI → Go, Python bindings)
 
 **What you get**: stdpoop becomes a full pipeline. Collect, sort, analyze, export. From raw noise to structured data, all through the medium of poop.
 
@@ -101,3 +136,4 @@ Things stdpoop intentionally does not do:
 - **Replace your log aggregator.** Datadog, Loki, ELK exist. stdpoop handles the tier below — the stuff too verbose for your aggregator but too useful to throw away.
 - **Real-time streaming.** stdpoop is batch-first. If you need sub-second log tailing, use stderr.
 - **Be a database.** Spool files are append-only, time-partitioned, and meant to be ephemeral. Query them with `poopcat`, not SQL.
+- **Ring buffer / non-blocking I/O.** SPEC.md mentions these as Phase 2 concepts; deferred indefinitely. The synchronous, line-buffered model is correct for the current throughput target.

@@ -24,7 +24,7 @@ struct Opt {
     spool: Option<PathBuf>,
 
     /// Zstd compression level (1-22)
-    #[arg(long)]
+    #[arg(long, value_parser = clap::value_parser!(i32).range(1..=22))]
     level: Option<i32>,
 
     /// Rotate after this many megabytes (uncompressed)
@@ -55,17 +55,15 @@ struct SpoolFile {
 }
 
 impl SpoolFile {
-    fn open(dir: &std::path::Path, level: i32) -> Result<Self> {
-        fs::create_dir_all(dir)?;
+    fn open(spool_base: &std::path::Path, level: i32) -> Result<Self> {
         let host = hostname::get()
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
         let pid = process::id();
         let now = Utc::now();
-        let path = spool::spool_path(dir.parent().unwrap_or(dir), &host, pid, &now);
+        let path = spool::spool_path(spool_base, &host, pid, &now);
 
-        // spool_path returns full path including dir, but we need the dir part
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
@@ -98,110 +96,189 @@ fn should_rotate(spool: &SpoolFile, rotate_bytes: u64, rotate_sec: u64) -> bool 
     spool.bytes_written >= rotate_bytes || spool.opened_at.elapsed().as_secs() >= rotate_sec
 }
 
-fn run(opt: Opt) -> Result<()> {
-    // Load config (file defaults + CLI overrides)
-    let mut config = Config::load(&opt.config)?;
-
-    if let Some(spool) = opt.spool {
-        config.spool.dir = spool;
+/// Load config and apply CLI overrides.
+fn load_config(
+    path: &std::path::Path,
+    cli_spool: &Option<PathBuf>,
+    cli_level: Option<i32>,
+    cli_rotate_mb: Option<u64>,
+    cli_rotate_sec: Option<u64>,
+) -> Result<Config> {
+    let mut config = Config::load(path)?;
+    if let Some(spool) = cli_spool {
+        config.spool.dir = spool.clone();
     }
-    if let Some(level) = opt.level {
+    if let Some(level) = cli_level {
         config.compress.level = level;
     }
-    if let Some(mb) = opt.rotate_mb {
+    if let Some(mb) = cli_rotate_mb {
         config.spool.rotate_mb = mb;
     }
-    if let Some(sec) = opt.rotate_sec {
+    if let Some(sec) = cli_rotate_sec {
         config.spool.rotate_sec = sec;
     }
+    Ok(config)
+}
 
-    let rotate_bytes = config.spool.rotate_mb * 1024 * 1024;
-    let router = Router::new(config.route.rules.clone());
-    let redactor = Redactor::new(&config.redact.rules)?;
-    let use_tags = opt.tags || !config.route.rules.is_empty() || !redactor.is_empty();
+fn run(opt: Opt) -> Result<()> {
+    // Store CLI overrides for SIGHUP reload
+    let cli_spool = opt.spool;
+    let cli_level = opt.level;
+    let cli_rotate_mb = opt.rotate_mb;
+    let cli_rotate_sec = opt.rotate_sec;
+    let cli_tags = opt.tags;
+    let config_path = opt.config;
+    let device_path = opt.device;
 
-    // SIGHUP reload flag
+    let config = load_config(
+        &config_path,
+        &cli_spool,
+        cli_level,
+        cli_rotate_mb,
+        cli_rotate_sec,
+    )?;
+
+    let mut rotate_bytes = config.spool.rotate_mb * 1024 * 1024;
+    let mut rotate_sec = config.spool.rotate_sec;
+    let mut compress_level = config.compress.level;
+    let mut spool_dir = config.spool.dir.clone();
+    let mut router = Router::new(config.route.rules.clone());
+    let mut redactor = Redactor::new(&config.redact.rules)?;
+    let mut use_tags = cli_tags || !config.route.rules.is_empty() || !redactor.is_empty();
+
+    // Signal handlers
     let reload = Arc::new(AtomicBool::new(false));
+    let shutdown = Arc::new(AtomicBool::new(false));
     #[cfg(unix)]
     {
-        let r = Arc::clone(&reload);
-        signal_hook::flag::register(signal_hook::consts::SIGHUP, r)?;
+        signal_hook::flag::register(signal_hook::consts::SIGHUP, Arc::clone(&reload))?;
+        // SIGTERM: set flag → graceful shutdown after the current line.
+        // This replaces the default handler, so SIGTERM alone won't kill the
+        // process.  If poopd is blocked on a read with no data flowing, a
+        // second SIGTERM or SIGKILL is needed (standard systemd behaviour
+        // via TimeoutStopSec).
+        signal_hook::flag::register(signal_hook::consts::SIGTERM, Arc::clone(&shutdown))?;
     }
 
-    // Set up input source
-    let input: Box<dyn io::Read> = if let Some(ref device_path) = opt.device {
+    // Input source
+    let input: Box<dyn io::Read> = if let Some(ref device_path) = device_path {
         setup_fifo(device_path)?
     } else {
         Box::new(io::stdin())
     };
 
     let reader = io::BufReader::new(input);
-    let spool_base = &config.spool.dir;
-    let mut current = SpoolFile::open(
-        &spool::spool_dir(spool_base, &Utc::now()),
-        config.compress.level,
-    )?;
+    let mut current: Option<SpoolFile> = Some(SpoolFile::open(&spool_dir, compress_level)?);
 
     for line in reader.split(b'\n') {
-        // Check for SIGHUP reload
+        // SIGTERM: graceful shutdown
+        if shutdown.load(Ordering::Relaxed) {
+            eprintln!("poopd: shutting down (SIGTERM)");
+            break;
+        }
+
+        // SIGHUP: reload config and rebuild router/redactor
         if reload.swap(false, Ordering::Relaxed) {
-            if let Ok(new_config) = Config::load(&opt.config) {
-                eprintln!("poopd: config reloaded");
-                // Note: router/redactor rebuild would happen here in a full impl.
-                // For now, log the reload event.
-                let _ = new_config; // TODO: apply new config
+            match load_config(
+                &config_path,
+                &cli_spool,
+                cli_level,
+                cli_rotate_mb,
+                cli_rotate_sec,
+            ) {
+                Ok(new_config) => {
+                    router = Router::new(new_config.route.rules.clone());
+                    match Redactor::new(&new_config.redact.rules) {
+                        Ok(r) => redactor = r,
+                        Err(e) => eprintln!("poopd: bad redaction config, keeping old: {e}"),
+                    }
+                    use_tags =
+                        cli_tags || !new_config.route.rules.is_empty() || !redactor.is_empty();
+                    rotate_bytes = new_config.spool.rotate_mb * 1024 * 1024;
+                    rotate_sec = new_config.spool.rotate_sec;
+                    compress_level = new_config.compress.level;
+                    spool_dir = new_config.spool.dir.clone();
+                    eprintln!("poopd: config reloaded");
+                }
+                Err(e) => eprintln!("poopd: config reload failed: {e}"),
             }
         }
 
-        let line = line.context("reading input")?;
+        let line = match line {
+            Ok(l) => l,
+            Err(e) => {
+                eprintln!("poopd: read error: {e}");
+                break;
+            }
+        };
 
-        if use_tags {
+        // Process line through tag/route/redact pipeline
+        let output = if use_tags {
             let mut tagged = Tagged::parse(&String::from_utf8_lossy(&line));
             tagged.inject_defaults();
 
-            // Route
             match router.evaluate(&tagged) {
                 Action::Drop => continue,
                 Action::Keep => {}
-                Action::Tee(target) => {
-                    // Write to the tee target
-                    match target.as_str() {
-                        "stdout" => {
-                            println!("{}", tagged.to_line());
-                        }
-                        "stderr" => {
-                            eprintln!("{}", tagged.to_line());
-                        }
-                        _ => {} // syslog/kafka/s3 in future phases
-                    }
-                }
+                Action::Tee(target) => match target.as_str() {
+                    "stdout" => println!("{}", tagged.to_line()),
+                    "stderr" => eprintln!("{}", tagged.to_line()),
+                    _ => {}
+                },
             }
 
-            // Redact
-            let output = if !redactor.is_empty() {
-                let redacted_payload = redactor.redact(&tagged.payload);
+            if !redactor.is_empty() {
                 let mut redacted = tagged.clone();
-                redacted.payload = redacted_payload;
-                redacted.to_line()
+                redacted.payload = redactor.redact(&tagged.payload);
+                redacted.to_line().into_bytes()
             } else {
-                tagged.to_line()
-            };
-
-            current.write_line(output.as_bytes())?;
+                tagged.to_line().into_bytes()
+            }
         } else {
-            current.write_line(&line)?;
+            line
+        };
+
+        // Write with ENOSPC resilience: if no spool file, try to recover
+        if current.is_none() {
+            match SpoolFile::open(&spool_dir, compress_level) {
+                Ok(sf) => {
+                    eprintln!("poopd: spool recovered, resuming writes");
+                    current = Some(sf);
+                }
+                Err(_) => continue,
+            }
+        }
+        if let Some(ref mut sf) = current
+            && sf.write_line(&output).is_err()
+        {
+            eprintln!("poopd: write error (disk full?), dropping lines");
+            if let Some(sf) = current.take() {
+                let _ = sf.finish();
+            }
+            continue;
         }
 
-        if should_rotate(&current, rotate_bytes, config.spool.rotate_sec) {
-            current.finish()?;
-            current = SpoolFile::open(
-                &spool::spool_dir(spool_base, &Utc::now()),
-                config.compress.level,
-            )?;
+        // Rotation
+        if current
+            .as_ref()
+            .is_some_and(|sf| should_rotate(sf, rotate_bytes, rotate_sec))
+        {
+            if let Some(sf) = current.take()
+                && let Err(e) = sf.finish()
+            {
+                eprintln!("poopd: spool finish error: {e}");
+            }
+            match SpoolFile::open(&spool_dir, compress_level) {
+                Ok(sf) => current = Some(sf),
+                Err(e) => eprintln!("poopd: cannot rotate spool: {e}"),
+            }
         }
     }
 
-    current.finish()?;
+    // Graceful shutdown: finish the zstd frame
+    if let Some(sf) = current {
+        sf.finish()?;
+    }
     Ok(())
 }
 

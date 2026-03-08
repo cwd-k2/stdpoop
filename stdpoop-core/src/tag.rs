@@ -1,11 +1,14 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, SecondsFormat, Utc};
 
 /// Structured metadata attached to a log line.
 ///
 /// Format: `#[key=value,key=value,...] payload`
+///
+/// Values may contain commas, brackets, and backslashes via escaping:
+/// `\,` → `,`, `\]` → `]`, `\\` → `\`
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tagged {
     pub tags: BTreeMap<String, String>,
@@ -16,18 +19,18 @@ impl Tagged {
     /// Parse a line into tags + payload.
     ///
     /// If the line starts with `#[...]`, the bracketed portion is parsed as
-    /// comma-separated `key=value` pairs. Everything after the closing `]`
-    /// (with optional leading space) is the payload.
+    /// comma-separated `key=value` pairs with backslash escaping.
+    /// Everything after the closing `]` (with optional leading space) is the payload.
     ///
     /// Lines without a tag prefix are returned with an empty tag map.
     pub fn parse(line: &str) -> Self {
-        if let Some(rest) = line.strip_prefix("#[") {
-            if let Some(bracket_end) = rest.find(']') {
-                let tag_str = &rest[..bracket_end];
-                let payload = rest[bracket_end + 1..].trim_start().to_string();
-                let tags = parse_kv(tag_str);
-                return Self { tags, payload };
-            }
+        if let Some(rest) = line.strip_prefix("#[")
+            && let Some(bracket_end) = find_closing_bracket(rest)
+        {
+            let tag_str = &rest[..bracket_end];
+            let payload = rest[bracket_end + 1..].trim_start().to_string();
+            let tags = parse_kv(tag_str);
+            return Self { tags, payload };
         }
         Self {
             tags: BTreeMap::new(),
@@ -49,7 +52,10 @@ impl Tagged {
                 .insert("pid".into(), std::process::id().to_string());
         }
         if !self.tags.contains_key("ts") {
-            self.tags.insert("ts".into(), Utc::now().to_rfc3339());
+            self.tags.insert(
+                "ts".into(),
+                Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true),
+            );
         }
     }
 
@@ -93,19 +99,86 @@ impl fmt::Display for Tagged {
             if i > 0 {
                 write!(f, ",")?;
             }
-            write!(f, "{k}={v}")?;
+            write!(f, "{k}={}", escape_value(v))?;
         }
         write!(f, "]")
     }
 }
 
+/// Find the position of the first unescaped `]` in a string.
+fn find_closing_bracket(s: &str) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'\\' && i + 1 < bytes.len() {
+            i += 2;
+        } else if bytes[i] == b']' {
+            return Some(i);
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
 fn parse_kv(s: &str) -> BTreeMap<String, String> {
-    s.split(',')
+    split_unescaped(s, b',')
+        .into_iter()
         .filter_map(|pair| {
             let (k, v) = pair.split_once('=')?;
-            Some((k.trim().to_string(), v.trim().to_string()))
+            Some((k.trim().to_string(), unescape_value(v.trim())))
         })
         .collect()
+}
+
+/// Split on an unescaped delimiter byte, respecting backslash escapes.
+fn split_unescaped(s: &str, delim: u8) -> Vec<&str> {
+    let bytes = s.as_bytes();
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'\\' && i + 1 < bytes.len() {
+            i += 2;
+        } else if bytes[i] == delim {
+            parts.push(&s[start..i]);
+            start = i + 1;
+            i += 1;
+        } else {
+            i += 1;
+        }
+    }
+    parts.push(&s[start..]);
+    parts
+}
+
+/// Remove backslash escapes from a tag value.
+fn unescape_value(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some(next) => out.push(next),
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Escape `\`, `,`, and `]` in a tag value for serialization.
+fn escape_value(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if matches!(c, '\\' | ',' | ']') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
 }
 
 #[cfg(test)]
@@ -161,5 +234,51 @@ mod tests {
         assert!(t.matches(&filter));
         filter.insert("lv".into(), "debug".into());
         assert!(!t.matches(&filter));
+    }
+
+    #[test]
+    fn escaped_comma_in_value() {
+        let t = Tagged::parse(r"#[msg=hello\,world,svc=api] payload");
+        assert_eq!(t.tags["msg"], "hello,world");
+        assert_eq!(t.tags["svc"], "api");
+    }
+
+    #[test]
+    fn escaped_bracket_in_value() {
+        let t = Tagged::parse(r"#[msg=data\]more,svc=api] payload");
+        assert_eq!(t.tags["msg"], "data]more");
+        assert_eq!(t.tags["svc"], "api");
+    }
+
+    #[test]
+    fn escaped_backslash_in_value() {
+        let t = Tagged::parse(r"#[path=C:\\Users\\test,svc=api] payload");
+        assert_eq!(t.tags["path"], r"C:\Users\test");
+        assert_eq!(t.tags["svc"], "api");
+    }
+
+    #[test]
+    fn roundtrip_with_escaping() {
+        let mut tags = BTreeMap::new();
+        tags.insert("msg".into(), "hello,world".into());
+        tags.insert("path".into(), r"C:\data]file".into());
+        let original = Tagged {
+            tags,
+            payload: "test".into(),
+        };
+        let serialized = original.to_line();
+        let parsed = Tagged::parse(&serialized);
+        assert_eq!(original, parsed);
+    }
+
+    #[test]
+    fn timestamp_precision_millis() {
+        let mut t = Tagged::parse("#[svc=api] payload");
+        t.inject_defaults();
+        let ts = &t.tags["ts"];
+        assert!(
+            ts.contains('.'),
+            "timestamp should contain milliseconds: {ts}"
+        );
     }
 }

@@ -7,7 +7,7 @@ use crate::redact::RedactRule;
 use crate::route::Rule;
 
 /// Top-level configuration, loaded from TOML.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Config {
     pub spool: SpoolConfig,
@@ -34,7 +34,7 @@ pub struct CompressConfig {
     pub dict: Option<PathBuf>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct RouteConfig {
     pub rules: Vec<Rule>,
@@ -47,33 +47,20 @@ pub struct AlertConfig {
     pub webhook: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct RedactConfig {
     pub rules: Vec<RedactRule>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct RuntimeConfig {
     /// Path for the /dev/stdpoop FIFO or socket.
     pub device: Option<PathBuf>,
 }
 
-// ── Defaults ──
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            spool: SpoolConfig::default(),
-            compress: CompressConfig::default(),
-            route: RouteConfig::default(),
-            alert: AlertConfig::default(),
-            redact: RedactConfig::default(),
-            runtime: RuntimeConfig::default(),
-        }
-    }
-}
+// ── Defaults (only for types with non-trivial defaults) ──
 
 impl Default for SpoolConfig {
     fn default() -> Self {
@@ -95,30 +82,12 @@ impl Default for CompressConfig {
     }
 }
 
-impl Default for RouteConfig {
-    fn default() -> Self {
-        Self { rules: vec![] }
-    }
-}
-
 impl Default for AlertConfig {
     fn default() -> Self {
         Self {
             stink_threshold: 80,
             webhook: None,
         }
-    }
-}
-
-impl Default for RedactConfig {
-    fn default() -> Self {
-        Self { rules: vec![] }
-    }
-}
-
-impl Default for RuntimeConfig {
-    fn default() -> Self {
-        Self { device: None }
     }
 }
 

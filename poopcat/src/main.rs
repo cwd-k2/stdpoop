@@ -91,26 +91,25 @@ impl Filters {
         if !tagged.matches(&self.tags) {
             return false;
         }
-        if let Some(since) = &self.since {
-            if let Some(ts) = tagged.timestamp() {
-                if ts < *since {
-                    return false;
-                }
-            }
+        if self
+            .since
+            .as_ref()
+            .is_some_and(|since| tagged.timestamp().is_some_and(|ts| ts < *since))
+        {
+            return false;
         }
-        if let Some(until) = &self.until {
-            if let Some(ts) = tagged.timestamp() {
-                if ts > *until {
-                    return false;
-                }
-            }
+        if self
+            .until
+            .as_ref()
+            .is_some_and(|until| tagged.timestamp().is_some_and(|ts| ts > *until))
+        {
+            return false;
         }
-        if let Some(pid) = self.pid {
-            if let Some(entry_pid) = tagged.pid() {
-                if entry_pid != pid {
-                    return false;
-                }
-            }
+        if self
+            .pid
+            .is_some_and(|pid| tagged.pid().is_some_and(|p| p != pid))
+        {
+            return false;
         }
         true
     }

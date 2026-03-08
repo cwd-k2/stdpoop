@@ -27,11 +27,11 @@ writer ──► poopd ──► spool (zstd)
 
 Receives data and writes zstd-compressed spool files with automatic rotation.
 
-- **Input**: stdin (Phase 1), Unix domain socket (Phase 2)
+- **Input**: stdin (Phase 1), named FIFO via `--device` (Phase 2)
 - **Output**: Spool files (`*.poop.zst`)
-- **Compression**: zstd level 6 (default), dictionary learning optional (`/etc/stdpoop/dict.zstd`)
-- **Buffer**: Internal 16MB ring buffer + spill to spool (Phase 2)
-- **Non-blocking**: O_NONBLOCK support (Phase 2)
+- **Compression**: zstd level 6 (default), dictionary learning optional (`/etc/stdpoop/dict.zstd`, Phase 4)
+- **Graceful shutdown**: SIGTERM → flush + finish zstd frame (Phase 2.5)
+- **Disk awareness**: ENOSPC detection and graceful degradation (Phase 2.5)
 
 ### poopcat — Spool Viewer
 
@@ -145,16 +145,26 @@ webhook = "https://hooks.slack.example.com/..."
 ### Phase 2 — Tags & Routing
 
 4. Meta tag `#[k=v,...]` parsing + auto-injection (host/pid/ts)
-5. Rule engine (drop/keep/tee) + O_NONBLOCK ring buffer
-6. Config hot-reload (SIGHUP)
-7. Preload library (libstdpoop)
+5. Rule engine (drop/keep/tee)
+6. Config hot-reload (SIGHUP) — flag + full rebuild of router/redactor
+7. Named FIFO device (`/dev/stdpoop`)
+
+### Phase 2.5 — Harden
+
+7.1. SIGTERM graceful shutdown (flush zstd frames)
+7.2. Complete SIGHUP reload (rebuild router/redactor)
+7.3. Tag value escaping (backslash-escape `,` and `]`)
+7.4. ENOSPC awareness and graceful degradation
+7.5. Timestamp precision alignment (milliseconds)
 
 ### Phase 3 — Summarize & Alert
 
-8. Batch summary: Count-Min Sketch + MinHash → JSON
+8. Batch summary: HashMap frequency (CMS at scale) + pattern normalization → JSON
 9. Stink score computation → Slack/Webhook alert
+10. MinHash for similar message clustering (extension)
 
 ### Phase 4 — Ship & SDK
 
-10. Shipper: S3 / Kafka export, dictionary-trained zstd
-11. Language SDKs (C/Rust/Go/Python) with tag API
+11. Shipper: S3 / Kafka export, dictionary-trained zstd
+12. Preload library (`libstdpoop`) — C implementation for LD_PRELOAD safety
+13. Language SDKs (C/FFI → Go/Python bindings) with tag API
