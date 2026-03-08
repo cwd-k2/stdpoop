@@ -62,6 +62,9 @@ stdin ──► zstd ──► /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{ts
 - `--level <1-22>` — zstd 圧縮レベル (デフォルト: 6)
 - `--rotate-mb <n>` — N MB（非圧縮）でローテーション (デフォルト: 100)
 - `--rotate-sec <n>` — N 秒でローテーション (デフォルト: 300)
+- `--tags` — メタタグパースと自動付与を有効化
+- `--device <path>` — Named FIFO を作成して読み取る（例: `/dev/stdpoop`）
+- `--config <path>` — 設定ファイル (デフォルト: `/etc/stdpoop/poopd.toml`)
 
 ### poopcat — スプールビューア
 
@@ -72,7 +75,37 @@ stdin ──► zstd ──► /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{ts
 poopcat /var/spool/stdpoop/2026/03/08/12/myhost.1234.1709884800000.poop.zst
 
 # ディレクトリ内のスプールファイルを一覧
-poopcat /var/spool/stdpoop/2026/03/08/12/
+poopcat -l /var/spool/stdpoop/2026/03/08/12/
+
+# タグ、時間、PID でフィルタ
+poopcat --tag svc=api --since 2026-03-08T12:00:00Z --pid 1234 /var/spool/stdpoop/
+```
+
+### stdpoopctl — 管理 CLI
+
+```sh
+# 最近のスプール内容を要約（頻出メッセージ Top-K を JSON 出力）
+stdpoopctl summarize --spool /var/spool/stdpoop --minutes 60
+
+# 臭気スコアを算出
+stdpoopctl stink --spool /var/spool/stdpoop
+
+# 古いスプールファイルを削除
+stdpoopctl compact --spool /var/spool/stdpoop --max-age 3d
+stdpoopctl compact --spool /var/spool/stdpoop --max-age 3d --dry-run
+```
+
+### /dev/stdpoop — デバイス
+
+名前の由来。任意のプロセスから書き込める FIFO:
+
+```sh
+# poopd が FIFO を作成してリッスン
+poopd --device /dev/stdpoop --tags
+
+# どこからでも:
+echo "debug noise" > /dev/stdpoop
+your_app 3>/dev/stdpoop
 ```
 
 ## なぜこれが必要なのか

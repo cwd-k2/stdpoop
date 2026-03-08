@@ -62,6 +62,9 @@ Options:
 - `--level <1-22>` — Zstd compression level (default: 6)
 - `--rotate-mb <n>` — Rotate after N MB uncompressed (default: 100)
 - `--rotate-sec <n>` — Rotate after N seconds (default: 300)
+- `--tags` — Enable meta tag parsing and auto-injection
+- `--device <path>` — Create a named FIFO (e.g., `/dev/stdpoop`) and read from it
+- `--config <path>` — Config file (default: `/etc/stdpoop/poopd.toml`)
 
 ### poopcat — The Viewer
 
@@ -72,7 +75,37 @@ Decompresses and displays spool files. Like `cat`, but for poop.
 poopcat /var/spool/stdpoop/2026/03/08/12/myhost.1234.1709884800000.poop.zst
 
 # List spool files in a directory
-poopcat /var/spool/stdpoop/2026/03/08/12/
+poopcat -l /var/spool/stdpoop/2026/03/08/12/
+
+# Filter by tag, time, or PID
+poopcat --tag svc=api --since 2026-03-08T12:00:00Z --pid 1234 /var/spool/stdpoop/
+```
+
+### stdpoopctl — Management CLI
+
+```sh
+# Summarize recent spool contents (top-K frequent messages as JSON)
+stdpoopctl summarize --spool /var/spool/stdpoop --minutes 60
+
+# Compute stink score
+stdpoopctl stink --spool /var/spool/stdpoop
+
+# Clean up old spool files
+stdpoopctl compact --spool /var/spool/stdpoop --max-age 3d
+stdpoopctl compact --spool /var/spool/stdpoop --max-age 3d --dry-run
+```
+
+### /dev/stdpoop — The Device
+
+The namesake. A FIFO that any process can write to:
+
+```sh
+# Start poopd listening on the FIFO
+poopd --device /dev/stdpoop --tags
+
+# From anywhere:
+echo "debug noise" > /dev/stdpoop
+your_app 3>/dev/stdpoop
 ```
 
 ## Why, Though?
