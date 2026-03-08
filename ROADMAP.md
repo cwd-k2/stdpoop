@@ -40,7 +40,7 @@ Add structure to the stream. Tag messages with metadata, route them by rules, re
 
 ---
 
-## Phase 2.5: Harden ← CURRENT
+## Phase 2.5: Harden ✓
 
 *"A cracked bin composts nothing."*
 
@@ -70,7 +70,7 @@ Fix data-loss bugs and robustness gaps discovered through domain research before
 
 ---
 
-## Phase 3: Compost
+## Phase 3: Compost ✓
 
 *"Turn waste into insight."*
 
@@ -93,7 +93,7 @@ Analyze the spool. Find patterns. Raise alarms when things smell worse than usua
 
 ---
 
-## Phase 4: Fertilize
+## Phase 4: Fertilize ✓
 
 *"Export the good stuff."*
 
