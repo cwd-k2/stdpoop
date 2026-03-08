@@ -230,7 +230,11 @@ fn run(opt: Opt) -> Result<()> {
     };
 
     let mut reader = io::BufReader::new(input);
-    let mut current: Option<SpoolFile> = Some(SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref())?);
+    let mut current: Option<SpoolFile> = Some(SpoolFile::open(
+        &spool_dir,
+        compress_level,
+        dict_data.as_deref(),
+    )?);
     let mut line_buf = Vec::new();
 
     loop {

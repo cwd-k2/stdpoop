@@ -45,6 +45,15 @@ docker-test: docker-build
 		-c 'poopcat $$(find /var/spool/stdpoop -name "*.zst" | head -1)'
 	@echo "=== passed ==="
 
+docker-test-libstdpoop: docker-build
+	@echo "=== libstdpoop LD_PRELOAD test ==="
+	@docker run --rm \
+		-v $(CURDIR)/libstdpoop:/libstdpoop:ro \
+		--entrypoint sh $(BUILDER_IMG) -c '\
+		apt-get update -qq && apt-get install -y -qq gcc >/dev/null 2>&1; \
+		cd /tmp && cp -r /libstdpoop/* . && \
+		make SONAME=libstdpoop.so "LDFLAGS=-ldl" && make test'
+
 docker-test-sigterm: docker-build
 	@echo "=== SIGTERM smoke test ==="
 	@docker run --rm \

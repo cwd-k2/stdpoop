@@ -139,7 +139,11 @@ fn summarize(
     let mut files_scanned = 0;
 
     // Collect frequencies: either HashMap or CMS-backed TopK
-    let mut freq: Option<HashMap<String, usize>> = if use_sketch { None } else { Some(HashMap::new()) };
+    let mut freq: Option<HashMap<String, usize>> = if use_sketch {
+        None
+    } else {
+        Some(HashMap::new())
+    };
     let mut topk: Option<stdpoop_core::sketch::TopK> = if use_sketch {
         Some(stdpoop_core::sketch::TopK::new(top, 2048, 4))
     } else {
@@ -393,8 +397,8 @@ fn train_dict(
         "stdpoopctl: training dictionary from {} samples",
         samples.len()
     );
-    let dict = zstd::dict::from_samples(&samples, max_size)
-        .context("dictionary training failed")?;
+    let dict =
+        zstd::dict::from_samples(&samples, max_size).context("dictionary training failed")?;
     Ok(dict)
 }
 
@@ -437,7 +441,12 @@ fn ship(
         let size = meta.len();
 
         if dry_run {
-            println!("would ship: {} ({} bytes) via {}", f.display(), size, config.backend);
+            println!(
+                "would ship: {} ({} bytes) via {}",
+                f.display(),
+                size,
+                config.backend
+            );
             shipped += 1;
             bytes += size;
             continue;
@@ -510,8 +519,7 @@ fn ship_syslog(
 ) -> Result<()> {
     use std::io::Write;
 
-    let f = std::fs::File::open(file)
-        .with_context(|| format!("opening {}", file.display()))?;
+    let f = std::fs::File::open(file).with_context(|| format!("opening {}", file.display()))?;
     let decoder = if let Some(d) = dict {
         zstd::Decoder::with_dictionary(std::io::BufReader::new(f), d)?
     } else {
@@ -520,12 +528,19 @@ fn ship_syslog(
     let reader = std::io::BufReader::new(decoder);
 
     let mut args: Vec<String> = vec![
-        "-p".to_string(), format!("{}.info", cfg.facility),
-        "-t".to_string(), cfg.tag.clone(),
+        "-p".to_string(),
+        format!("{}.info", cfg.facility),
+        "-t".to_string(),
+        cfg.tag.clone(),
     ];
     if let Some(ref server) = cfg.server {
         if let Some((host, port)) = server.rsplit_once(':') {
-            args.extend(["-n".to_string(), host.to_string(), "-P".to_string(), port.to_string()]);
+            args.extend([
+                "-n".to_string(),
+                host.to_string(),
+                "-P".to_string(),
+                port.to_string(),
+            ]);
         } else {
             args.extend(["-n".to_string(), server.clone()]);
         }
@@ -560,9 +575,13 @@ fn ship_command(
     if cfg.run.is_empty() {
         anyhow::bail!("ship.command.run is not configured");
     }
-    let cmd = cfg.run
+    let cmd = cfg
+        .run
         .replace("{file}", &file.display().to_string())
-        .replace("{basename}", file.file_name().unwrap_or_default().to_str().unwrap_or(""));
+        .replace(
+            "{basename}",
+            file.file_name().unwrap_or_default().to_str().unwrap_or(""),
+        );
 
     let output = std::process::Command::new("sh")
         .args(["-c", &cmd])
@@ -700,8 +719,7 @@ fn run(opt: Opt) -> Result<()> {
             let dict_path = dict.or(config.compress.dict);
             let dict_data = dict_path
                 .map(|p| {
-                    std::fs::read(&p)
-                        .with_context(|| format!("loading dictionary {}", p.display()))
+                    std::fs::read(&p).with_context(|| format!("loading dictionary {}", p.display()))
                 })
                 .transpose()?;
             let report = ship(
@@ -746,10 +764,7 @@ mod tests {
 
     #[test]
     fn normalize_preserves_words() {
-        assert_eq!(
-            normalize_message("error in handler"),
-            "error in handler"
-        );
+        assert_eq!(normalize_message("error in handler"), "error in handler");
     }
 
     #[test]
@@ -779,11 +794,8 @@ mod tests {
         let fake_file = spool_sub.join("test.1234.0.poop.zst");
 
         // Write a valid zstd-compressed file
-        let mut encoder = zstd::Encoder::new(
-            std::fs::File::create(&fake_file).unwrap(),
-            1,
-        )
-        .unwrap();
+        let mut encoder =
+            zstd::Encoder::new(std::fs::File::create(&fake_file).unwrap(), 1).unwrap();
         std::io::Write::write_all(&mut encoder, b"shipped line\n").unwrap();
         encoder.finish().unwrap();
 
@@ -838,11 +850,8 @@ mod tests {
         std::fs::create_dir_all(&spool_sub).unwrap();
         let fake_file = spool_sub.join("del.0.0.poop.zst");
 
-        let mut encoder = zstd::Encoder::new(
-            std::fs::File::create(&fake_file).unwrap(),
-            1,
-        )
-        .unwrap();
+        let mut encoder =
+            zstd::Encoder::new(std::fs::File::create(&fake_file).unwrap(), 1).unwrap();
         std::io::Write::write_all(&mut encoder, b"goodbye\n").unwrap();
         encoder.finish().unwrap();
 

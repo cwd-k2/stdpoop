@@ -27,7 +27,9 @@ impl CountMinSketch {
     ///
     /// Error bound ε ≈ e/width, failure probability δ ≈ e^{-depth}.
     pub fn new(width: usize, depth: usize) -> Self {
-        let seeds: Vec<u64> = (0..depth).map(|i| 0xdeadbeef_u64.wrapping_add(i as u64 * 0x9e3779b9)).collect();
+        let seeds: Vec<u64> = (0..depth)
+            .map(|i| 0xdeadbeef_u64.wrapping_add(i as u64 * 0x9e3779b9))
+            .collect();
         Self {
             table: vec![vec![0u32; width]; depth],
             width,
@@ -181,10 +183,7 @@ impl LshIndex {
 
     pub fn insert(&mut self, id: usize, signature: &[u64]) {
         for (band_idx, chunk) in signature.chunks(self.rows).enumerate().take(self.bands) {
-            let band_hash = hash_with_seed(
-                bytemuck_u64_slice_as_bytes(chunk),
-                band_idx as u64,
-            );
+            let band_hash = hash_with_seed(bytemuck_u64_slice_as_bytes(chunk), band_idx as u64);
             self.buckets[band_idx]
                 .entry(band_hash)
                 .or_default()
@@ -196,10 +195,7 @@ impl LshIndex {
     pub fn candidates(&self, signature: &[u64]) -> HashSet<usize> {
         let mut result = HashSet::new();
         for (band_idx, chunk) in signature.chunks(self.rows).enumerate().take(self.bands) {
-            let band_hash = hash_with_seed(
-                bytemuck_u64_slice_as_bytes(chunk),
-                band_idx as u64,
-            );
+            let band_hash = hash_with_seed(bytemuck_u64_slice_as_bytes(chunk), band_idx as u64);
             if let Some(ids) = self.buckets[band_idx].get(&band_hash) {
                 result.extend(ids);
             }
@@ -210,9 +206,7 @@ impl LshIndex {
 
 /// Safe reinterpretation of &[u64] as &[u8].
 fn bytemuck_u64_slice_as_bytes(slice: &[u64]) -> &[u8] {
-    unsafe {
-        std::slice::from_raw_parts(slice.as_ptr() as *const u8, slice.len() * 8)
-    }
+    unsafe { std::slice::from_raw_parts(slice.as_ptr() as *const u8, slice.len() * 8) }
 }
 
 // ── Cluster helper ──
@@ -313,8 +307,14 @@ mod tests {
         let sim_ab = MinHasher::similarity(&sig_a, &sig_b);
         let sim_ac = MinHasher::similarity(&sig_a, &sig_c);
         // Similar strings should have higher similarity
-        assert!(sim_ab > sim_ac, "sim_ab={sim_ab} should be > sim_ac={sim_ac}");
-        assert!(sim_ab > 0.3, "similar strings should have sim > 0.3, got {sim_ab}");
+        assert!(
+            sim_ab > sim_ac,
+            "sim_ab={sim_ab} should be > sim_ac={sim_ac}"
+        );
+        assert!(
+            sim_ab > 0.3,
+            "similar strings should have sim > 0.3, got {sim_ab}"
+        );
     }
 
     #[test]
