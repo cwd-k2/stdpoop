@@ -1,1 +1,4 @@
 /target
+libstdpoop/*.so
+libstdpoop/*.dylib
+libstdpoop/test_write3
