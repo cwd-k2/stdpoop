@@ -1,0 +1,34 @@
+services:
+  # Runtime: poopd ingester
+  poopd:
+    build: .
+    stdin_open: true
+    volumes:
+      - spool:/var/spool/stdpoop
+
+  # View spool contents
+  poopcat:
+    build: .
+    entrypoint: ["poopcat"]
+    volumes:
+      - spool:/var/spool/stdpoop
+    profiles: ["tools"]
+
+  # Development environment
+  dev:
+    build:
+      context: .
+      target: builder
+    working_dir: /src
+    volumes:
+      - .:/src
+      - cargo-cache:/usr/local/cargo/registry
+      - target-cache:/src/target
+      - spool:/var/spool/stdpoop
+    command: ["sleep", "infinity"]
+    profiles: ["dev"]
+
+volumes:
+  spool:
+  cargo-cache:
+  target-cache:

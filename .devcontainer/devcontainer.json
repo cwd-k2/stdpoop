@@ -1,0 +1,21 @@
+{
+  "name": "stdpoop",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "mounts": [
+    "source=stdpoop-cargo-cache,target=/usr/local/cargo/registry,type=volume",
+    "source=stdpoop-target-cache,target=${containerWorkspaceFolder}/target,type=volume",
+    "source=stdpoop-spool,target=/var/spool/stdpoop,type=volume"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer"
+      ],
+      "settings": {
+        "rust-analyzer.check.command": "clippy"
+      }
+    }
+  }
+}
