@@ -1,0 +1,11 @@
+[Unit]
+Description=stdpoop FIFO (/dev/stdpoop)
+Documentation=https://github.com/stdpoop/stdpoop
+
+[Socket]
+ListenFIFO=/dev/stdpoop
+SocketMode=0622
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

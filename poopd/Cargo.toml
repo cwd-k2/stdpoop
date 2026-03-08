@@ -2,6 +2,8 @@
 name = "poopd"
 version = "0.2.0"
 edition = "2024"
+description = "stdpoop daemon — the third sink"
+license = "MIT"
 
 [dependencies]
 stdpoop-core = { path = "../stdpoop-core" }
@@ -15,3 +17,28 @@ zstd = "0.13"
 
 [dev-dependencies]
 tempfile = "3"
+
+[package.metadata.deb]
+name = "stdpoop"
+maintainer = "stdpoop contributors"
+copyright = "2024-2026"
+depends = "$auto"
+recommends = "systemd"
+section = "utils"
+priority = "optional"
+assets = [
+    ["target/release/poopd", "usr/bin/", "755"],
+    ["target/release/poopcat", "usr/bin/", "755"],
+    ["target/release/stdpoopctl", "usr/bin/", "755"],
+    ["../dist/systemd/poopd.service", "usr/lib/systemd/system/", "644"],
+    ["../dist/systemd/poopd.socket", "usr/lib/systemd/system/", "644"],
+    ["../dist/systemd/poopd@.service", "usr/lib/systemd/system/", "644"],
+    ["../dist/systemd/stdpoop-compact.service", "usr/lib/systemd/system/", "644"],
+    ["../dist/systemd/stdpoop-compact.timer", "usr/lib/systemd/system/", "644"],
+    ["../dist/tmpfiles.d/stdpoop.conf", "usr/lib/tmpfiles.d/", "644"],
+    ["../dist/sysusers.d/stdpoop.conf", "usr/lib/sysusers.d/", "644"],
+    ["../dist/default/stdpoop", "etc/default/", "644"],
+    ["../dist/profile.d/stdpoop.sh", "etc/profile.d/", "644"],
+]
+conf-files = ["/etc/default/stdpoop"]
+maintainer-scripts = "../dist/debian/"

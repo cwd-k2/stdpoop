@@ -1,4 +1,8 @@
-.PHONY: build test lint fmt fmt-check clean docker-build docker-check docker-test docker-test-sigterm demo dev
+.PHONY: build test lint fmt fmt-check clean completions \
+       docker-build docker-check docker-test docker-test-sigterm \
+       docker-test-socket docker-test-completions docker-test-dist \
+       docker-test-deb docker-test-libstdpoop docker-test-workload \
+       docker-test-all demo dev
 
 # ── Local (inside dev container) ──────────────────────
 
@@ -19,6 +23,12 @@ fmt-check:
 
 clean:
 	cargo clean
+
+completions: build
+	@mkdir -p dist/completions
+	cargo run -p stdpoopctl -- completions bash > dist/completions/stdpoopctl.bash
+	cargo run -p stdpoopctl -- completions zsh  > dist/completions/_stdpoopctl
+	cargo run -p stdpoopctl -- completions fish > dist/completions/stdpoopctl.fish
 
 # ── Docker ────────────────────────────────────────────
 
@@ -45,6 +55,32 @@ docker-test: docker-build
 		-c 'poopcat $$(find /var/spool/stdpoop -name "*.zst" | head -1)'
 	@echo "=== passed ==="
 
+docker-test-socket: docker-build
+	@echo "=== socket activation test ==="
+	@docker run --rm \
+		-v $(CURDIR)/tests:/tests:ro \
+		--entrypoint bash $(RUNTIME_IMG) /tests/socket-activation.sh
+
+docker-test-completions: docker-build
+	@echo "=== completions test ==="
+	@docker run --rm \
+		-v $(CURDIR)/tests:/tests:ro \
+		--entrypoint bash $(RUNTIME_IMG) /tests/completions.sh
+
+docker-test-dist:
+	@echo "=== dist verification test ==="
+	@docker run --rm \
+		-v $(CURDIR)/dist:/dist:ro \
+		-v $(CURDIR)/tests:/tests:ro \
+		debian:bookworm-slim bash /tests/dist-verify.sh /dist
+
+docker-test-deb: docker-build
+	@echo "=== deb package test ==="
+	@docker run --rm \
+		-v $(CURDIR)/dist:/src/dist:ro \
+		-v $(CURDIR)/tests:/tests:ro \
+		$(BUILDER_IMG) bash /tests/deb-install.sh
+
 docker-test-libstdpoop:
 	@echo "=== libstdpoop LD_PRELOAD test ==="
 	docker run --rm \
@@ -69,6 +105,16 @@ docker-test-sigterm: docker-build
 	@docker run --rm \
 		-v $(CURDIR)/tests:/tests:ro \
 		--entrypoint sh $(RUNTIME_IMG) /tests/sigterm-smoke.sh
+
+docker-test-workload: docker-build
+	@echo "=== concurrent workload test ==="
+	@docker run --rm \
+		-v $(CURDIR)/tests:/tests:ro \
+		--entrypoint bash $(RUNTIME_IMG) /tests/workload.sh
+
+docker-test-all: docker-check docker-test docker-test-socket docker-test-completions docker-test-dist docker-test-sigterm docker-test-libstdpoop docker-test-workload
+	@echo ""
+	@echo "=== ALL TESTS PASSED ==="
 
 demo: docker-build
 	@echo "=== noisy-server demo (5 sec) ==="

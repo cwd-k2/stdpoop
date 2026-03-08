@@ -1,0 +1,13 @@
+[Unit]
+Description=stdpoop spool cleanup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stdpoopctl compact --max-age 7d
+
+User=stdpoop
+Group=stdpoop
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/spool/stdpoop

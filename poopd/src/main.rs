@@ -222,8 +222,11 @@ fn run(opt: Opt) -> Result<()> {
         }
     }
 
-    // Input source
-    let input: Box<dyn io::Read> = if let Some(ref device_path) = device_path {
+    // Input source: socket activation > --device > stdin
+    let input: Box<dyn io::Read> = if let Some(fd) = listen_fd() {
+        eprintln!("poopd: using socket-activated fd");
+        fd
+    } else if let Some(ref device_path) = device_path {
         setup_fifo(device_path)?
     } else {
         Box::new(io::stdin())
@@ -371,6 +374,31 @@ fn run(opt: Opt) -> Result<()> {
     Ok(())
 }
 
+/// Detect systemd socket activation (LISTEN_FDS protocol).
+///
+/// If systemd passed a FIFO fd, returns it. The first passed fd is always 3.
+#[cfg(unix)]
+fn listen_fd() -> Option<Box<dyn io::Read>> {
+    use std::os::unix::io::FromRawFd;
+
+    let pid: u32 = std::env::var("LISTEN_PID").ok()?.parse().ok()?;
+    if pid != process::id() {
+        return None;
+    }
+    let nfds: usize = std::env::var("LISTEN_FDS").ok()?.parse().ok()?;
+    if nfds == 0 {
+        return None;
+    }
+    // SD_LISTEN_FDS_START = 3
+    let file = unsafe { fs::File::from_raw_fd(3) };
+    Some(Box::new(file))
+}
+
+#[cfg(not(unix))]
+fn listen_fd() -> Option<Box<dyn io::Read>> {
+    None
+}
+
 /// Create a named FIFO at the given path and open it for reading.
 #[cfg(unix)]
 fn setup_fifo(path: &std::path::Path) -> Result<Box<dyn io::Read>> {
@@ -393,8 +421,14 @@ fn setup_fifo(path: &std::path::Path) -> Result<Box<dyn io::Read>> {
     nix_mkfifo(path)?;
     eprintln!("poopd: listening on FIFO {}", path.display());
 
-    // Open for reading (this blocks until a writer connects)
-    let file = fs::File::open(path).with_context(|| format!("opening FIFO {}", path.display()))?;
+    // Open O_RDWR: prevents EOF when all writers disconnect.
+    // The reader-side write reference keeps the pipe alive; read() blocks
+    // instead of returning EOF, which is correct for a long-running daemon.
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .with_context(|| format!("opening FIFO {}", path.display()))?;
     Ok(Box::new(file))
 }
 

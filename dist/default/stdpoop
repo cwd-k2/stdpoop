@@ -1,0 +1,11 @@
+# /etc/default/stdpoop — environment overrides for poopd.service
+#
+# These are appended to ExecStart via $POOPD_OPTS.
+# The primary configuration lives in /etc/stdpoop/poopd.toml.
+#
+# Examples:
+#   POOPD_OPTS="--level 3"
+#   POOPD_OPTS="--rotate-mb 50 --rotate-sec 120"
+#   POOPD_OPTS="--dict /etc/stdpoop/dict.zstd"
+
+POOPD_OPTS=""

@@ -1,0 +1,27 @@
+[Unit]
+Description=stdpoop daemon for %I
+Documentation=https://github.com/stdpoop/stdpoop
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/poopd --config /etc/stdpoop/poopd.toml --tags --device /run/stdpoop/%i.fifo --spool /var/spool/stdpoop/%i
+ExecReload=/bin/kill -HUP $MAINPID
+TimeoutStopSec=10
+KillMode=mixed
+Restart=on-failure
+RestartSec=5
+
+EnvironmentFile=-/etc/default/stdpoop
+
+User=stdpoop
+Group=stdpoop
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/spool/stdpoop/%i
+ReadWritePaths=/run/stdpoop
+
+[Install]
+WantedBy=multi-user.target

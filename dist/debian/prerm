@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove|purge)
+        systemctl stop poopd.socket poopd.service stdpoop-compact.timer 2>/dev/null || true
+        systemctl disable poopd.socket poopd.service stdpoop-compact.timer 2>/dev/null || true
+        ;;
+esac

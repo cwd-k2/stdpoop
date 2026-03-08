@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic stdpoop spool cleanup
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=3600
+
+[Install]
+WantedBy=timers.target

@@ -109,6 +109,37 @@ Ship processed data to external systems. Provide SDKs for native integration.
 
 ---
 
+## Phase 5: Integrate ✓
+
+*"Plant it in the garden."*
+
+Make stdpoop a proper Linux citizen. `apt install stdpoop` gives you everything. systemd manages it. `/dev/stdpoop` appears. You opt in per-service.
+
+### systemd
+
+- [x] `poopd.service`: main daemon with hardening (NoNewPrivileges, ProtectSystem=strict, ProtectHome)
+- [x] `poopd.socket`: `ListenFIFO=/dev/stdpoop` — socket activation creates FIFO before daemon starts, writers never see ENOENT
+- [x] `poopd@.service`: per-application template (`poopd@myapp.service` reads from `/run/stdpoop/myapp.fifo`)
+- [x] `stdpoop-compact.timer` + `.service`: daily spool cleanup with `RandomizedDelaySec`
+- [x] Socket activation in poopd: detects `LISTEN_FDS`/`LISTEN_PID` env vars, uses inherited fd
+
+### System integration
+
+- [x] `tmpfiles.d/stdpoop.conf`: creates `/var/spool/stdpoop`, `/run/stdpoop`, `/etc/stdpoop` on boot
+- [x] `sysusers.d/stdpoop.conf`: creates `stdpoop` system user/group
+- [x] `/etc/default/stdpoop`: environment overrides via `$POOPD_OPTS`
+- [x] `/etc/profile.d/stdpoop.sh`: shell function `stdpoop "message"` for interactive use
+
+### Packaging
+
+- [x] `cargo-deb` metadata: single `.deb` bundles all binaries, systemd units, tmpfiles, sysusers, and shell integration
+- [x] Debian maintainer scripts: `postinst` (user creation, directory setup, default config), `prerm` (service stop)
+- [x] `stdpoopctl completions`: generates bash/zsh/fish completions via `clap_complete`
+
+**What you get**: `apt install stdpoop && systemctl enable --now poopd.socket` — that's it. `/dev/stdpoop` appears, any process can write to it, spool gets cleaned up automatically. Using it is a choice, not a mandate.
+
+---
+
 ## `/dev/stdpoop` — The Device
 
 The namesake. A character device (or FIFO) at `/dev/stdpoop` that any process can write to.

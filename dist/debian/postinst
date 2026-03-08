@@ -1,0 +1,37 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    configure)
+        # Create system user/group if not exists
+        if ! getent group stdpoop >/dev/null 2>&1; then
+            groupadd --system stdpoop
+        fi
+        if ! getent passwd stdpoop >/dev/null 2>&1; then
+            useradd --system --gid stdpoop --home-dir /var/spool/stdpoop \
+                --shell /usr/sbin/nologin stdpoop
+        fi
+
+        # Ensure directories
+        install -d -m 0750 -o stdpoop -g stdpoop /var/spool/stdpoop
+        install -d -m 0755 -o stdpoop -g stdpoop /run/stdpoop
+        install -d -m 0755 /etc/stdpoop
+
+        # Install default config if absent
+        if [ ! -f /etc/stdpoop/poopd.toml ]; then
+            cat > /etc/stdpoop/poopd.toml <<'EOF'
+# stdpoop configuration
+# See https://github.com/stdpoop/stdpoop for documentation.
+
+[spool]
+dir = "/var/spool/stdpoop"
+max_age = "7d"
+
+[compress]
+level = 6
+EOF
+        fi
+
+        systemctl daemon-reload || true
+        ;;
+esac

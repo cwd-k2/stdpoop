@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use chrono::{Duration, Utc};
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 use serde::Serialize;
 
 use stdpoop_core::config::Config;
@@ -85,6 +85,12 @@ enum Cmd {
         /// Dry run: show what would be deleted
         #[arg(long)]
         dry_run: bool,
+    },
+    /// Generate shell completions
+    Completions {
+        /// Shell type
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
     },
     /// Ship spool files to an external system (S3, syslog, or custom command)
     Ship {
@@ -638,6 +644,11 @@ fn run(opt: Opt) -> Result<()> {
     let config = Config::load(&opt.config)?;
 
     match opt.cmd {
+        Cmd::Completions { shell } => {
+            let mut cmd = Opt::command();
+            clap_complete::generate(shell, &mut cmd, "stdpoopctl", &mut std::io::stdout());
+            return Ok(());
+        }
         Cmd::Summarize {
             spool,
             minutes,
