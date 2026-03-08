@@ -80,6 +80,27 @@ enum Cmd {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Ship spool files to an external system (S3, syslog, or custom command)
+    Ship {
+        /// Spool directory
+        #[arg(long)]
+        spool: Option<PathBuf>,
+        /// Look back this many minutes
+        #[arg(long, default_value_t = 60)]
+        minutes: u64,
+        /// Backend: s3, syslog, command (overrides config)
+        #[arg(long)]
+        backend: Option<String>,
+        /// Delete shipped files (overrides config)
+        #[arg(long)]
+        delete: bool,
+        /// Dry run: show what would be shipped
+        #[arg(long)]
+        dry_run: bool,
+        /// Path to zstd dictionary for decompression (syslog backend)
+        #[arg(long)]
+        dict: Option<PathBuf>,
+    },
 }
 
 // ── Summarize ──
@@ -343,6 +364,184 @@ fn train_dict(
 
 // ── Alert ──
 
+// ── Ship ──
+
+#[derive(Debug, Serialize)]
+struct ShipReport {
+    backend: String,
+    files_shipped: usize,
+    files_deleted: usize,
+    bytes_shipped: u64,
+}
+
+fn ship(
+    spool_dir: &std::path::Path,
+    minutes: u64,
+    config: &stdpoop_core::config::ShipConfig,
+    delete: bool,
+    dry_run: bool,
+    dict_data: Option<&[u8]>,
+) -> Result<ShipReport> {
+    let files = spool::list_spool_files(spool_dir)?;
+    let cutoff = Utc::now() - Duration::minutes(minutes as i64);
+
+    let mut shipped = 0;
+    let mut deleted = 0;
+    let mut bytes: u64 = 0;
+
+    for f in &files {
+        let meta = std::fs::metadata(f)?;
+        if let Ok(modified) = meta.modified() {
+            let modified: chrono::DateTime<Utc> = modified.into();
+            if modified < cutoff {
+                continue;
+            }
+        }
+
+        let size = meta.len();
+
+        if dry_run {
+            println!("would ship: {} ({} bytes) via {}", f.display(), size, config.backend);
+            shipped += 1;
+            bytes += size;
+            continue;
+        }
+
+        match config.backend.as_str() {
+            "s3" => ship_s3(f, spool_dir, &config.s3)?,
+            "syslog" => ship_syslog(f, &config.syslog, dict_data)?,
+            "command" => ship_command(f, &config.command)?,
+            other => anyhow::bail!("unknown ship backend: {other}"),
+        }
+
+        eprintln!("stdpoopctl: shipped {}", f.display());
+        shipped += 1;
+        bytes += size;
+
+        if delete {
+            std::fs::remove_file(f)?;
+            deleted += 1;
+        }
+    }
+
+    Ok(ShipReport {
+        backend: config.backend.clone(),
+        files_shipped: shipped,
+        files_deleted: deleted,
+        bytes_shipped: bytes,
+    })
+}
+
+/// Ship a compressed spool file to S3 via `aws s3 cp`.
+fn ship_s3(
+    file: &std::path::Path,
+    spool_dir: &std::path::Path,
+    cfg: &stdpoop_core::config::S3ShipConfig,
+) -> Result<()> {
+    if cfg.bucket.is_empty() {
+        anyhow::bail!("ship.s3.bucket is not configured");
+    }
+    let relative = file
+        .strip_prefix(spool_dir)
+        .unwrap_or(file.file_name().map(std::path::Path::new).unwrap_or(file));
+    let s3_key = format!("s3://{}/{}{}", cfg.bucket, cfg.prefix, relative.display());
+
+    let mut args = vec!["s3", "cp", file.to_str().unwrap_or(""), &s3_key];
+    let endpoint_arg;
+    if let Some(ref endpoint) = cfg.endpoint {
+        endpoint_arg = format!("--endpoint-url={endpoint}");
+        args.push(&endpoint_arg);
+    }
+
+    let output = std::process::Command::new("aws")
+        .args(&args)
+        .output()
+        .context("ship.s3 requires the AWS CLI — install it or use backend = \"command\"")?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        anyhow::bail!("aws s3 cp failed: {}", stderr.trim());
+    }
+    Ok(())
+}
+
+/// Ship spool contents to syslog via the `logger` command.
+/// Decompresses the file and pipes lines to logger's stdin.
+fn ship_syslog(
+    file: &std::path::Path,
+    cfg: &stdpoop_core::config::SyslogShipConfig,
+    dict: Option<&[u8]>,
+) -> Result<()> {
+    use std::io::Write;
+
+    let f = std::fs::File::open(file)
+        .with_context(|| format!("opening {}", file.display()))?;
+    let decoder = if let Some(d) = dict {
+        zstd::Decoder::with_dictionary(std::io::BufReader::new(f), d)?
+    } else {
+        zstd::Decoder::new(f)?
+    };
+    let reader = std::io::BufReader::new(decoder);
+
+    let mut args: Vec<String> = vec![
+        "-p".to_string(), format!("{}.info", cfg.facility),
+        "-t".to_string(), cfg.tag.clone(),
+    ];
+    if let Some(ref server) = cfg.server {
+        if let Some((host, port)) = server.rsplit_once(':') {
+            args.extend(["-n".to_string(), host.to_string(), "-P".to_string(), port.to_string()]);
+        } else {
+            args.extend(["-n".to_string(), server.clone()]);
+        }
+    }
+
+    let mut child = std::process::Command::new("logger")
+        .args(&args)
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .context("ship.syslog requires the `logger` command")?;
+
+    {
+        let stdin = child.stdin.as_mut().context("logger stdin")?;
+        for line in reader.lines() {
+            writeln!(stdin, "{}", line?)?;
+        }
+    }
+
+    let status = child.wait()?;
+    if !status.success() {
+        anyhow::bail!("logger exited with {status}");
+    }
+    Ok(())
+}
+
+/// Ship via an arbitrary command template.
+/// `{file}` → full path, `{basename}` → filename only.
+fn ship_command(
+    file: &std::path::Path,
+    cfg: &stdpoop_core::config::CommandShipConfig,
+) -> Result<()> {
+    if cfg.run.is_empty() {
+        anyhow::bail!("ship.command.run is not configured");
+    }
+    let cmd = cfg.run
+        .replace("{file}", &file.display().to_string())
+        .replace("{basename}", file.file_name().unwrap_or_default().to_str().unwrap_or(""));
+
+    let output = std::process::Command::new("sh")
+        .args(["-c", &cmd])
+        .output()
+        .with_context(|| format!("running ship command: {cmd}"))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        anyhow::bail!("ship command failed: {}", stderr.trim());
+    }
+    Ok(())
+}
+
+// ── Alert ──
+
 fn send_alert(url: &str, report: &StinkReport) -> Result<()> {
     let payload = serde_json::json!({
         "text": format!(
@@ -442,9 +641,40 @@ fn run(opt: Opt) -> Result<()> {
             max_age,
             dry_run,
         } => {
-            let spool_dir = spool.unwrap_or(config.spool.dir);
+            let spool_dir = spool.unwrap_or(config.spool.dir.clone());
             let age = max_age.unwrap_or(config.spool.max_age);
             compact(&spool_dir, &age, dry_run)?;
+        }
+        Cmd::Ship {
+            spool,
+            minutes,
+            backend,
+            delete,
+            dry_run,
+            dict,
+        } => {
+            let spool_dir = spool.unwrap_or(config.spool.dir.clone());
+            let mut ship_config = config.ship;
+            if let Some(b) = backend {
+                ship_config.backend = b;
+            }
+            let do_delete = delete || ship_config.after == "delete";
+            let dict_path = dict.or(config.compress.dict);
+            let dict_data = dict_path
+                .map(|p| {
+                    std::fs::read(&p)
+                        .with_context(|| format!("loading dictionary {}", p.display()))
+                })
+                .transpose()?;
+            let report = ship(
+                &spool_dir,
+                minutes,
+                &ship_config,
+                do_delete,
+                dry_run,
+                dict_data.as_deref(),
+            )?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
         }
     }
 
@@ -497,6 +727,101 @@ mod tests {
     #[test]
     fn parse_duration_invalid() {
         assert!(parse_duration_hours("3m").is_err());
+    }
+
+    #[test]
+    fn ship_command_backend_copies_file() {
+        use stdpoop_core::config::{CommandShipConfig, S3ShipConfig, ShipConfig, SyslogShipConfig};
+
+        // Create a fake spool file
+        let spool = tempfile::tempdir().unwrap();
+        let dest = tempfile::tempdir().unwrap();
+        let spool_sub = spool.path().join("2026/03/08/14");
+        std::fs::create_dir_all(&spool_sub).unwrap();
+        let fake_file = spool_sub.join("test.1234.0.poop.zst");
+
+        // Write a valid zstd-compressed file
+        let mut encoder = zstd::Encoder::new(
+            std::fs::File::create(&fake_file).unwrap(),
+            1,
+        )
+        .unwrap();
+        std::io::Write::write_all(&mut encoder, b"shipped line\n").unwrap();
+        encoder.finish().unwrap();
+
+        let dest_path = dest.path().join("copied.poop.zst");
+        let ship_config = ShipConfig {
+            backend: "command".into(),
+            after: "keep".into(),
+            s3: S3ShipConfig::default(),
+            syslog: SyslogShipConfig::default(),
+            command: CommandShipConfig {
+                run: format!("cp {{file}} {}", dest_path.display()),
+            },
+        };
+
+        let report = ship(spool.path(), 9999, &ship_config, false, false, None).unwrap();
+        assert_eq!(report.files_shipped, 1);
+        assert_eq!(report.files_deleted, 0);
+        assert!(dest_path.exists(), "file should be copied to destination");
+    }
+
+    #[test]
+    fn ship_dry_run_does_not_copy() {
+        use stdpoop_core::config::{CommandShipConfig, S3ShipConfig, ShipConfig, SyslogShipConfig};
+
+        let spool = tempfile::tempdir().unwrap();
+        let spool_sub = spool.path().join("2026/03/08/14");
+        std::fs::create_dir_all(&spool_sub).unwrap();
+        let fake_file = spool_sub.join("dry.0.0.poop.zst");
+        std::fs::write(&fake_file, b"not-valid-zst-but-dry-run").unwrap();
+
+        let ship_config = ShipConfig {
+            backend: "command".into(),
+            after: "keep".into(),
+            s3: S3ShipConfig::default(),
+            syslog: SyslogShipConfig::default(),
+            command: CommandShipConfig {
+                run: "false".into(), // would fail if actually run
+            },
+        };
+
+        let report = ship(spool.path(), 9999, &ship_config, false, true, None).unwrap();
+        assert_eq!(report.files_shipped, 1);
+        assert!(fake_file.exists(), "file should not be deleted in dry run");
+    }
+
+    #[test]
+    fn ship_delete_removes_file() {
+        use stdpoop_core::config::{CommandShipConfig, S3ShipConfig, ShipConfig, SyslogShipConfig};
+
+        let spool = tempfile::tempdir().unwrap();
+        let spool_sub = spool.path().join("2026/03/08/14");
+        std::fs::create_dir_all(&spool_sub).unwrap();
+        let fake_file = spool_sub.join("del.0.0.poop.zst");
+
+        let mut encoder = zstd::Encoder::new(
+            std::fs::File::create(&fake_file).unwrap(),
+            1,
+        )
+        .unwrap();
+        std::io::Write::write_all(&mut encoder, b"goodbye\n").unwrap();
+        encoder.finish().unwrap();
+
+        let ship_config = ShipConfig {
+            backend: "command".into(),
+            after: "keep".into(),
+            s3: S3ShipConfig::default(),
+            syslog: SyslogShipConfig::default(),
+            command: CommandShipConfig {
+                run: "true".into(), // always succeeds
+            },
+        };
+
+        let report = ship(spool.path(), 9999, &ship_config, true, false, None).unwrap();
+        assert_eq!(report.files_shipped, 1);
+        assert_eq!(report.files_deleted, 1);
+        assert!(!fake_file.exists(), "file should be deleted after shipping");
     }
 
     #[test]

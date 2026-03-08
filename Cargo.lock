@@ -556,6 +556,7 @@ dependencies = [
  "serde",
  "serde_json",
  "stdpoop-core",
+ "tempfile",
  "zstd",
 ]
 

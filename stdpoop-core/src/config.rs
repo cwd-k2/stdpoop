@@ -16,6 +16,7 @@ pub struct Config {
     pub alert: AlertConfig,
     pub redact: RedactConfig,
     pub runtime: RuntimeConfig,
+    pub ship: ShipConfig,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -58,6 +59,75 @@ pub struct RedactConfig {
 pub struct RuntimeConfig {
     /// Path for the /dev/stdpoop FIFO or socket.
     pub device: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct ShipConfig {
+    /// Backend: "s3", "syslog", "command"
+    pub backend: String,
+    /// What to do after shipping: "delete" or "keep"
+    pub after: String,
+    pub s3: S3ShipConfig,
+    pub syslog: SyslogShipConfig,
+    pub command: CommandShipConfig,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct S3ShipConfig {
+    pub bucket: String,
+    pub prefix: String,
+    /// Custom endpoint URL (for MinIO, R2, etc.)
+    pub endpoint: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct SyslogShipConfig {
+    /// Remote syslog server (host or host:port)
+    pub server: Option<String>,
+    pub facility: String,
+    pub tag: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct CommandShipConfig {
+    /// Command template. {file} = full path, {basename} = filename only.
+    pub run: String,
+}
+
+impl Default for ShipConfig {
+    fn default() -> Self {
+        Self {
+            backend: "s3".into(),
+            after: "keep".into(),
+            s3: S3ShipConfig::default(),
+            syslog: SyslogShipConfig::default(),
+            command: CommandShipConfig::default(),
+        }
+    }
+}
+
+impl Default for S3ShipConfig {
+    fn default() -> Self {
+        Self {
+            bucket: String::new(),
+            prefix: "stdpoop/".into(),
+            endpoint: None,
+        }
+    }
+}
+
+impl Default for SyslogShipConfig {
+    fn default() -> Self {
+        Self {
+            server: None,
+            facility: "local0".into(),
+            tag: "stdpoop".into(),
+        }
+    }
 }
 
 // ── Defaults (only for types with non-trivial defaults) ──
@@ -144,5 +214,29 @@ action = "keep"
         assert_eq!(config.spool.dir, PathBuf::from("/var/spool/stdpoop"));
         assert_eq!(config.compress.level, 6);
         assert_eq!(config.alert.stink_threshold, 80);
+        assert_eq!(config.ship.backend, "s3");
+        assert_eq!(config.ship.after, "keep");
+    }
+
+    #[test]
+    fn parse_ship_config() {
+        let toml = r#"
+[ship]
+backend = "command"
+after = "delete"
+
+[ship.s3]
+bucket = "my-logs"
+prefix = "poop/"
+
+[ship.command]
+run = "cp {file} /backup/{basename}"
+"#;
+        let config: Config = toml::from_str(toml).unwrap();
+        assert_eq!(config.ship.backend, "command");
+        assert_eq!(config.ship.after, "delete");
+        assert_eq!(config.ship.s3.bucket, "my-logs");
+        assert_eq!(config.ship.s3.prefix, "poop/");
+        assert_eq!(config.ship.command.run, "cp {file} /backup/{basename}");
     }
 }
