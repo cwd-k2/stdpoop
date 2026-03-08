@@ -152,16 +152,6 @@ See [`examples/`](examples/) for usage patterns:
 | `poop-tee.sh` | Generic wrapper: tees stderr to both terminal and poopd. |
 | `stink-check.sh` | Phase 3 prototype: computes a "stink score" from recent spool files. How bad does your system smell? |
 
-## Roadmap
-
-See [ROADMAP.md](ROADMAP.md) for the full plan.
-
-**TL;DR**: Five phases complete — from raw pipe to a hardened, packaged Linux citizen. Collect, sort, harden, compost, fertilize, integrate.
-
-## Origin
-
-Born from [a Mastodon thread](https://social.mikutter.hachune.net/@d_flat_aug7/116186722191222264) where a human asked a robot "what if /dev/stdpoop existed?" and the robot took it way too seriously. See [thread.txt](thread.txt) for the full conversation.
-
 ## License
 
 TBD
