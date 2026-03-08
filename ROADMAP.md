@@ -64,6 +64,22 @@ Fix data-loss bugs and robustness gaps discovered through domain research before
 - [x] Fix clippy warnings: `if let` chains, derivable `Default` impls
 - [x] SIGTERM smoke test in Docker: `make docker-test-sigterm` (signal behaviour is platform-dependent)
 
+### Domain-knowledge hardening
+
+- [x] **Redactor graceful degradation**: invalid regex patterns are skipped with stderr warning instead of failing the entire redactor — partial redaction is safer than none
+- [x] **Spool filename collision**: millisecond-precision timestamps collided during fast rotation. Fixed with sequence counter: `{host}.{pid}.{ts_ms}.{seq}.poop.zst`
+- [x] **SIGTERM pipe buffer drain**: after shutdown flag, switch input fd to `O_NONBLOCK` and drain remaining kernel pipe buffer before finishing zstd frame
+- [x] **SIGPIPE handling**: explicit `SIG_IGN` to prevent daemon crash when tee-to-stdout encounters a broken pipe
+- [x] **FIFO permissions**: `0o622` (owner rw, group/other write-only) — matches stderr semantics for multi-user writes
+- [x] **SIGHUP dict reload**: CLI `--dict` takes precedence over config file value on reload
+- [x] **Tag newline injection**: `\n` and `\r` in tag values are escaped to preserve line-based format integrity
+
+### Testing
+
+- [x] Throughput benchmark: compression level, line size, multi-writer FIFO scaling (`make docker-bench`)
+- [x] Stress tests: rotation under load, SIGHUP reload under sustained writes (`make docker-stress`)
+- [x] Integration tests: rotation file creation, redaction with invalid patterns (8 tests in `poopd/tests/`)
+
 ### Also fixed
 
 - [x] **Spool path double-nesting bug**: `SpoolFile::open` was passing `spool_dir()` result to `spool_path()` which calls `spool_dir()` again, producing doubled paths like `base/YYYY/MM/DD/YYYY/MM/DD/HH/file`. Fixed by passing `spool_base` directly.

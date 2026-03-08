@@ -54,7 +54,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full development setup.
 Reads stdin, compresses with zstd, writes to spool files with automatic rotation.
 
 ```
-stdin ──► zstd ──► /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{ts}.poop.zst
+stdin ──► zstd ──► /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{ts}.{seq}.poop.zst
 ```
 
 Options:
@@ -64,6 +64,7 @@ Options:
 - `--rotate-sec <n>` — Rotate after N seconds (default: 300)
 - `--tags` — Enable meta tag parsing and auto-injection
 - `--device <path>` — Create a named FIFO (e.g., `/dev/stdpoop`) and read from it
+- `--dict <path>` — Zstd dictionary for improved compression
 - `--config <path>` — Config file (default: `/etc/stdpoop/poopd.toml`)
 
 ### poopcat — The Viewer
@@ -122,12 +123,23 @@ Also, the name is funny.
       └── MM/
           └── DD/
               └── HH/
-                  ├── myhost.1234.1709884800000.poop.zst
-                  ├── myhost.1234.1709884801000.poop.zst
-                  └── myhost.5678.1709884800500.poop.zst
+                  ├── myhost.1234.1709884800000.0.poop.zst
+                  ├── myhost.1234.1709884801000.1.poop.zst
+                  └── myhost.5678.1709884800500.0.poop.zst
 ```
 
-Each `.poop.zst` file is a zstd-compressed stream of the raw input, rotated by size (100MB) or time (5 min).
+Each `.poop.zst` file is a zstd-compressed stream of the raw input, rotated by size (100MB) or time (5 min). The `{seq}` counter prevents filename collisions during fast rotation.
+
+## Testing
+
+All tests run in Docker. No local Rust toolchain required.
+
+```sh
+make docker-test          # Unit + integration tests (49 tests)
+make docker-test-all      # Full test suite (unit, integration, socket, sigterm, deb, workload)
+make docker-bench         # Throughput benchmark (compression/line size/writer scaling)
+make docker-stress        # Stress tests (rotation + SIGHUP reload under sustained load)
+```
 
 ## Examples
 
@@ -144,7 +156,7 @@ See [`examples/`](examples/) for usage patterns:
 
 See [ROADMAP.md](ROADMAP.md) for the full plan.
 
-**TL;DR**: We're composting in four phases — from raw pipe to full fertilizer processing plant.
+**TL;DR**: Five phases complete — from raw pipe to a hardened, packaged Linux citizen. Collect, sort, harden, compost, fertilize, integrate.
 
 ## Origin
 

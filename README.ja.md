@@ -54,7 +54,7 @@ make demo
 stdin を読み、zstd で圧縮し、自動ローテーション付きでスプールファイルに書き込みます。
 
 ```
-stdin ──► zstd ──► /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{ts}.poop.zst
+stdin ──► zstd ──► /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{ts}.{seq}.poop.zst
 ```
 
 オプション:
@@ -64,6 +64,7 @@ stdin ──► zstd ──► /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{ts
 - `--rotate-sec <n>` — N 秒でローテーション (デフォルト: 300)
 - `--tags` — メタタグパースと自動付与を有効化
 - `--device <path>` — Named FIFO を作成して読み取る（例: `/dev/stdpoop`）
+- `--dict <path>` — 圧縮効率を高める zstd 辞書
 - `--config <path>` — 設定ファイル (デフォルト: `/etc/stdpoop/poopd.toml`)
 
 ### poopcat — スプールビューア
@@ -122,12 +123,23 @@ your_app 3>/dev/stdpoop
       └── MM/
           └── DD/
               └── HH/
-                  ├── myhost.1234.1709884800000.poop.zst
-                  ├── myhost.1234.1709884801000.poop.zst
-                  └── myhost.5678.1709884800500.poop.zst
+                  ├── myhost.1234.1709884800000.0.poop.zst
+                  ├── myhost.1234.1709884801000.1.poop.zst
+                  └── myhost.5678.1709884800500.0.poop.zst
 ```
 
-各 `.poop.zst` ファイルは生入力の zstd 圧縮ストリームで、サイズ (100MB) または時間 (5分) でローテーションされます。
+各 `.poop.zst` ファイルは生入力の zstd 圧縮ストリームで、サイズ (100MB) または時間 (5分) でローテーションされます。`{seq}` カウンタにより高速ローテーション時のファイル名衝突を防ぎます。
+
+## テスト
+
+すべてのテストは Docker で実行します。ローカルの Rust ツールチェインは不要。
+
+```sh
+make docker-test          # ユニット + 統合テスト (49テスト)
+make docker-test-all      # フルテストスイート (ユニット, 統合, socket, sigterm, deb, workload)
+make docker-bench         # スループットベンチマーク (圧縮/行サイズ/ライタースケーリング)
+make docker-stress        # ストレステスト (ローテーション + SIGHUP リロード)
+```
 
 ## 実例
 
@@ -144,7 +156,7 @@ your_app 3>/dev/stdpoop
 
 完全な計画は [ROADMAP.ja.md](ROADMAP.ja.md) を参照。
 
-**要約**: 4段階で堆肥化を進めます — 生パイプから完全な肥料加工施設へ。
+**要約**: 全5フェーズ完了 — 生パイプから堅牢なパッケージ済み Linux 市民へ。収集、分別、堅牢化、堆肥化、施肥、統合。
 
 ## 発端
 

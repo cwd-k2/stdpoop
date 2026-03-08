@@ -16,8 +16,17 @@ make docker-build
 # Run all checks (fmt, clippy, test) in Docker
 make docker-check
 
-# Run the smoke test (build image, pipe data in, read it back)
+# Run unit + integration tests
 make docker-test
+
+# Run the full test suite
+make docker-test-all
+
+# Run throughput benchmarks
+make docker-bench
+
+# Run stress tests (rotation + SIGHUP reload)
+make docker-stress
 
 # Run the noisy-server demo
 make demo
@@ -54,15 +63,16 @@ stdpoop/
 ├── docker-compose.yml      # Runtime, tools, dev services
 ├── Makefile                # All common tasks
 ├── SPEC.md                 # Technical specification
-├── poopd/                  # Ingester: stdin → zstd spool
-│   └── src/main.rs
+├── stdpoop-core/           # Shared library: tags, routing, redaction, spool
+├── poopd/                  # Ingester daemon: stdin/FIFO → zstd spool
 ├── poopcat/                # Viewer: zstd spool → stdout
-│   └── src/main.rs
+├── stdpoopctl/             # Management CLI: summarize, stink, compact, ship
+├── libstdpoop/             # C preload library (LD_PRELOAD)
+├── sdk/                    # Language SDKs (Python, Go)
+├── dist/                   # systemd units, tmpfiles, sysusers, packaging
+├── tests/                  # Benchmark and stress test scripts
 ├── examples/               # Usage examples
-│   ├── noisy-server.sh     # Simulated noisy web server
-│   ├── build-compost.sh    # Build output composting
-│   ├── poop-tee.sh         # stderr tee wrapper
-│   └── stink-check.sh      # Stink score prototype
+├── domain/                 # Domain knowledge research documents
 ├── .devcontainer/          # VS Code / Cursor dev container
 └── .github/workflows/      # CI
 ```
