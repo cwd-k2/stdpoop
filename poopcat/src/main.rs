@@ -13,8 +13,7 @@ struct Opt {
 }
 
 fn cat_poop(path: &std::path::Path) -> Result<()> {
-    let file =
-        fs::File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
+    let file = fs::File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
     let mut decoder = zstd::Decoder::new(file)?;
     let stdout = io::stdout();
     let mut out = stdout.lock();
@@ -34,11 +33,7 @@ fn cat_poop(path: &std::path::Path) -> Result<()> {
 fn list_spool(dir: &std::path::Path) -> Result<()> {
     let mut entries: Vec<_> = fs::read_dir(dir)?
         .filter_map(|e| e.ok())
-        .filter(|e| {
-            e.path()
-                .extension()
-                .is_some_and(|ext| ext == "zst")
-        })
+        .filter(|e| e.path().extension().is_some_and(|ext| ext == "zst"))
         .collect();
 
     entries.sort_by_key(|e| e.file_name());

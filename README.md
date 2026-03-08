@@ -27,22 +27,25 @@ stdpoop collects the noise, compresses it with zstd, and spools it for later pro
 
 ## Quick Start
 
+Development and execution are **Docker-based**. No local Rust toolchain required.
+
 ```sh
-# Build
-cargo build --release -p poopd -p poopcat
+# Build the image
+make docker-build
 
-# Prepare spool directory
-mkdir -p /var/spool/stdpoop
+# Pipe something in, read it back
+echo "your noisy logs here" | docker run --rm -i -v poop-spool:/var/spool/stdpoop stdpoop
+docker run --rm -v poop-spool:/var/spool/stdpoop --entrypoint sh stdpoop \
+  -c 'poopcat $(find /var/spool/stdpoop -name "*.zst" | head -1)'
 
-# Pipe your app's stderr to poopd
-your_app 2> >(poopd)
+# Or use docker compose
+echo "more noise" | docker compose run --rm poopd
 
-# Or pipe anything, really
-dmesg | poopd --spool ./my-spool
-
-# Read it back
-poopcat /var/spool/stdpoop/2026/03/08/12/*.poop.zst
+# Run the demo: a fake noisy server
+make demo
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for full development setup.
 
 ## Components
 
@@ -92,6 +95,17 @@ Also, the name is funny.
 ```
 
 Each `.poop.zst` file is a zstd-compressed stream of the raw input, rotated by size (100MB) or time (5 min).
+
+## Examples
+
+See [`examples/`](examples/) for usage patterns:
+
+| Script | What it does |
+|--------|-------------|
+| `noisy-server.sh` | Simulates a web server spewing trace logs. stdout = access log, stderr = errors, fd 3 / stdout = noise for composting. |
+| `build-compost.sh` | Wraps any build command. Compiler warnings and dependency noise go to stdpoop. |
+| `poop-tee.sh` | Generic wrapper: tees stderr to both terminal and poopd. |
+| `stink-check.sh` | Phase 3 prototype: computes a "stink score" from recent spool files. How bad does your system smell? |
 
 ## Roadmap
 

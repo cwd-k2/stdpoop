@@ -27,22 +27,25 @@ stdpoop はノイズを集め、zstd で圧縮し、後処理のためにスプ�
 
 ## クイックスタート
 
+開発・実行は **Docker ベース**です。ローカルに Rust ツールチェインは不要。
+
 ```sh
-# ビルド
-cargo build --release -p poopd -p poopcat
+# イメージをビルド
+make docker-build
 
-# スプールディレクトリを準備
-mkdir -p /var/spool/stdpoop
+# パイプして、読み返す
+echo "your noisy logs here" | docker run --rm -i -v poop-spool:/var/spool/stdpoop stdpoop
+docker run --rm -v poop-spool:/var/spool/stdpoop --entrypoint sh stdpoop \
+  -c 'poopcat $(find /var/spool/stdpoop -name "*.zst" | head -1)'
 
-# アプリの stderr を poopd にパイプ
-your_app 2> >(poopd)
+# docker compose でも使える
+echo "more noise" | docker compose run --rm poopd
 
-# 何でもパイプできます
-dmesg | poopd --spool ./my-spool
-
-# 読み返す
-poopcat /var/spool/stdpoop/2026/03/08/12/*.poop.zst
+# デモ: 騒がしいサーバーのシミュレーション
+make demo
 ```
+
+開発環境の詳細は [CONTRIBUTING.md](CONTRIBUTING.md) を参照。
 
 ## コンポーネント
 
@@ -92,6 +95,17 @@ poopcat /var/spool/stdpoop/2026/03/08/12/
 ```
 
 各 `.poop.zst` ファイルは生入力の zstd 圧縮ストリームで、サイズ (100MB) または時間 (5分) でローテーションされます。
+
+## 実例
+
+[`examples/`](examples/) にユースケースのサンプルスクリプトがあります:
+
+| スクリプト | 内容 |
+|-----------|------|
+| `noisy-server.sh` | トレースログを垂れ流す Web サーバーのシミュレーション。stdout = アクセスログ、stderr = エラー、fd 3 / stdout = 堆肥行きのノイズ。 |
+| `build-compost.sh` | 任意のビルドコマンドをラップ。コンパイラ警告や依存解決のノイズを stdpoop へ。 |
+| `poop-tee.sh` | 汎用ラッパー。stderr をターミナルと poopd の両方に tee する。 |
+| `stink-check.sh` | Phase 3 のプロトタイプ。最近のスプールから「臭気スコア」を算出。あなたのシステム、どれくらい臭い？ |
 
 ## ロードマップ
 
