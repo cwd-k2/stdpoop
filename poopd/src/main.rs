@@ -1,5 +1,5 @@
 use std::fs;
-use std::io::{self, BufRead, Write};
+use std::io;
 use std::path::PathBuf;
 use std::process;
 use std::sync::Arc;
@@ -7,19 +7,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
-use chrono::Utc;
 use clap::Parser;
 
-macro_rules! log {
-    ($($arg:tt)*) => {
-        eprintln!("poopd: [{}] {}", Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ"), format_args!($($arg)*))
-    };
-}
-
-use stdpoop_core::config::Config;
+use poopd::{SpoolFile, drain_remaining, load_config, log, read_line_interruptible, should_rotate};
 use stdpoop_core::redact::Redactor;
 use stdpoop_core::route::{Action, Router};
-use stdpoop_core::spool;
 use stdpoop_core::tag::Tagged;
 
 #[derive(Parser)]
@@ -56,177 +48,6 @@ struct Opt {
     /// Create /dev/stdpoop as a named FIFO and read from it
     #[arg(long)]
     device: Option<PathBuf>,
-}
-
-struct SpoolFile {
-    encoder: zstd::Encoder<'static, fs::File>,
-    opened_at: Instant,
-    bytes_written: u64,
-}
-
-impl SpoolFile {
-    fn open(
-        spool_base: &std::path::Path,
-        level: i32,
-        dict: Option<&[u8]>,
-        seq: u64,
-        host: &str,
-    ) -> Result<Self> {
-        let pid = process::id();
-        let now = Utc::now();
-        let path = spool::spool_path(spool_base, host, pid, &now, seq);
-
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-
-        let file = fs::File::create(&path)
-            .with_context(|| format!("failed to create spool file: {}", path.display()))?;
-        let encoder = if let Some(dict_data) = dict {
-            zstd::Encoder::with_dictionary(file, level, dict_data)?
-        } else {
-            zstd::Encoder::new(file, level)?
-        };
-
-        Ok(Self {
-            encoder,
-            opened_at: Instant::now(),
-            bytes_written: 0,
-        })
-    }
-
-    fn write_line(&mut self, line: &[u8]) -> Result<()> {
-        self.encoder.write_all(line)?;
-        self.encoder.write_all(b"\n")?;
-        self.bytes_written += line.len() as u64 + 1;
-        Ok(())
-    }
-
-    fn finish(self) -> Result<()> {
-        self.encoder.finish()?;
-        Ok(())
-    }
-}
-
-fn should_rotate(spool: &SpoolFile, rotate_bytes: u64, rotate_sec: u64) -> bool {
-    spool.bytes_written >= rotate_bytes || spool.opened_at.elapsed().as_secs() >= rotate_sec
-}
-
-/// Maximum line length (1 MB). Lines exceeding this are truncated.
-const MAX_LINE_LEN: usize = 1024 * 1024;
-
-/// Read a line from `reader`, checking the `shutdown` flag on EINTR.
-///
-/// Unlike `BufReader::read_until`, this does not blindly retry on
-/// `ErrorKind::Interrupted`.  When SIGTERM delivers EINTR to the blocking
-/// `read(2)`, this function notices the flag and returns `Ok(false)`,
-/// allowing the caller to break out of the main loop.
-///
-/// Lines exceeding `MAX_LINE_LEN` are truncated and the remainder is
-/// discarded up to (and including) the next newline.
-fn read_line_interruptible(
-    reader: &mut io::BufReader<Box<dyn io::Read>>,
-    buf: &mut Vec<u8>,
-    shutdown: &AtomicBool,
-) -> io::Result<bool> {
-    buf.clear();
-    let mut truncated = false;
-    loop {
-        let (found, consumed) = {
-            let available = match reader.fill_buf() {
-                Ok(b) => b,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => {
-                    if shutdown.load(Ordering::Relaxed) {
-                        return Ok(false);
-                    }
-                    continue;
-                }
-                Err(e) => return Err(e),
-            };
-            if available.is_empty() {
-                return Ok(!buf.is_empty());
-            }
-            match available.iter().position(|&b| b == b'\n') {
-                Some(pos) => {
-                    if !truncated {
-                        let take = pos.min(MAX_LINE_LEN - buf.len().min(MAX_LINE_LEN));
-                        buf.extend_from_slice(&available[..take]);
-                    }
-                    (true, pos + 1)
-                }
-                None => {
-                    if !truncated {
-                        let remaining = MAX_LINE_LEN.saturating_sub(buf.len());
-                        if remaining > 0 {
-                            let take = available.len().min(remaining);
-                            buf.extend_from_slice(&available[..take]);
-                        }
-                        if buf.len() >= MAX_LINE_LEN {
-                            truncated = true;
-                            log!("line exceeds {} bytes, truncating", MAX_LINE_LEN);
-                        }
-                    }
-                    (false, available.len())
-                }
-            }
-        };
-        reader.consume(consumed);
-        if found {
-            return Ok(true);
-        }
-    }
-}
-
-/// Read remaining lines from a non-blocking reader.
-///
-/// After SIGTERM, we switch the input fd to O_NONBLOCK and drain whatever
-/// is left in the kernel pipe buffer. Returns when no more data is available.
-fn drain_remaining(
-    reader: &mut io::BufReader<Box<dyn io::Read>>,
-    buf: &mut Vec<u8>,
-) -> Vec<Vec<u8>> {
-    let mut lines = Vec::new();
-    loop {
-        buf.clear();
-        match reader.read_until(b'\n', buf) {
-            Ok(0) => break,
-            Ok(_) => {
-                // Strip trailing newline
-                if buf.last() == Some(&b'\n') {
-                    buf.pop();
-                }
-                lines.push(buf.clone());
-            }
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(_) => break,
-        }
-    }
-    lines
-}
-
-/// Load config and apply CLI overrides.
-fn load_config(
-    path: &std::path::Path,
-    cli_spool: &Option<PathBuf>,
-    cli_level: Option<i32>,
-    cli_rotate_mb: Option<u64>,
-    cli_rotate_sec: Option<u64>,
-) -> Result<Config> {
-    let mut config = Config::load(path)?;
-    if let Some(spool) = cli_spool {
-        config.spool.dir = spool.clone();
-    }
-    if let Some(level) = cli_level {
-        config.compress.level = level;
-    }
-    if let Some(mb) = cli_rotate_mb {
-        config.spool.rotate_mb = mb;
-    }
-    if let Some(sec) = cli_rotate_sec {
-        config.spool.rotate_sec = sec;
-    }
-    Ok(config)
 }
 
 fn run(opt: Opt) -> Result<()> {
