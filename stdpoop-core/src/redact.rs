@@ -1,4 +1,3 @@
-use anyhow::{Context, Result};
 use regex::Regex;
 use serde::Deserialize;
 
@@ -20,16 +19,25 @@ pub struct Redactor {
 }
 
 impl Redactor {
-    pub fn new(rules: &[RedactRule]) -> Result<Self> {
+    /// Compile redaction rules, skipping invalid patterns with warnings.
+    ///
+    /// Invalid regex patterns are reported to stderr and excluded rather than
+    /// failing the entire redactor — partial redaction is safer than none.
+    pub fn new(rules: &[RedactRule]) -> Self {
         let compiled = rules
             .iter()
-            .map(|r| {
-                let re = Regex::new(&r.pattern)
-                    .with_context(|| format!("invalid redaction pattern: {}", r.pattern))?;
-                Ok((re, r.replacement.clone()))
+            .filter_map(|r| match Regex::new(&r.pattern) {
+                Ok(re) => Some((re, r.replacement.clone())),
+                Err(e) => {
+                    eprintln!(
+                        "poopd: skipping invalid redaction pattern \"{}\": {e}",
+                        r.pattern
+                    );
+                    None
+                }
             })
-            .collect::<Result<Vec<_>>>()?;
-        Ok(Self { rules: compiled })
+            .collect();
+        Self { rules: compiled }
     }
 
     /// Apply all redaction rules to the input string.
@@ -56,7 +64,7 @@ mod tests {
             pattern: r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}".into(),
             replacement: "[EMAIL]".into(),
         }];
-        let r = Redactor::new(&rules).unwrap();
+        let r = Redactor::new(&rules);
         assert_eq!(
             r.redact("user test@example.com logged in"),
             "user [EMAIL] logged in"
@@ -75,7 +83,7 @@ mod tests {
                 replacement: "[CARD]".into(),
             },
         ];
-        let r = Redactor::new(&rules).unwrap();
+        let r = Redactor::new(&rules);
         assert_eq!(
             r.redact("ssn=123-45-6789 card=1234567890123456"),
             "ssn=[SSN] card=[CARD]"
@@ -88,7 +96,25 @@ mod tests {
             pattern: r"secret_\w+".into(),
             replacement: default_replacement(),
         }];
-        let r = Redactor::new(&rules).unwrap();
+        let r = Redactor::new(&rules);
         assert_eq!(r.redact("key=secret_abc123"), "key=[REDACTED]");
+    }
+
+    #[test]
+    fn invalid_pattern_skipped_gracefully() {
+        let rules = vec![
+            RedactRule {
+                pattern: r"[invalid".into(), // unclosed bracket
+                replacement: "[BAD]".into(),
+            },
+            RedactRule {
+                pattern: r"secret_\w+".into(),
+                replacement: "[REDACTED]".into(),
+            },
+        ];
+        let r = Redactor::new(&rules);
+        // Bad rule skipped, valid rule still applied
+        assert_eq!(r.redact("key=secret_abc123"), "key=[REDACTED]");
+        assert!(!r.is_empty());
     }
 }

@@ -59,14 +59,19 @@ struct SpoolFile {
 }
 
 impl SpoolFile {
-    fn open(spool_base: &std::path::Path, level: i32, dict: Option<&[u8]>) -> Result<Self> {
+    fn open(
+        spool_base: &std::path::Path,
+        level: i32,
+        dict: Option<&[u8]>,
+        seq: u64,
+    ) -> Result<Self> {
         let host = hostname::get()
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
         let pid = process::id();
         let now = Utc::now();
-        let path = spool::spool_path(spool_base, &host, pid, &now);
+        let path = spool::spool_path(spool_base, &host, pid, &now, seq);
 
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
@@ -149,6 +154,34 @@ fn read_line_interruptible(
     }
 }
 
+/// Read remaining lines from a non-blocking reader.
+///
+/// After SIGTERM, we switch the input fd to O_NONBLOCK and drain whatever
+/// is left in the kernel pipe buffer. Returns when no more data is available.
+fn drain_remaining(
+    reader: &mut io::BufReader<Box<dyn io::Read>>,
+    buf: &mut Vec<u8>,
+) -> Vec<Vec<u8>> {
+    let mut lines = Vec::new();
+    loop {
+        buf.clear();
+        match reader.read_until(b'\n', buf) {
+            Ok(0) => break,
+            Ok(_) => {
+                // Strip trailing newline
+                if buf.last() == Some(&b'\n') {
+                    buf.pop();
+                }
+                lines.push(buf.clone());
+            }
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+    }
+    lines
+}
+
 /// Load config and apply CLI overrides.
 fn load_config(
     path: &std::path::Path,
@@ -201,7 +234,7 @@ fn run(opt: Opt) -> Result<()> {
         .map(|p| fs::read(p).with_context(|| format!("loading dictionary {}", p.display())))
         .transpose()?;
     let mut router = Router::new(config.route.rules.clone());
-    let mut redactor = Redactor::new(&config.redact.rules)?;
+    let mut redactor = Redactor::new(&config.redact.rules);
     let mut use_tags = cli_tags || !config.route.rules.is_empty() || !redactor.is_empty();
 
     // Signal handlers
@@ -209,6 +242,8 @@ fn run(opt: Opt) -> Result<()> {
     let shutdown = Arc::new(AtomicBool::new(false));
     #[cfg(unix)]
     {
+        // Ignore SIGPIPE — broken pipe on tee-to-stdout must not crash daemon
+        unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) };
         signal_hook::flag::register(signal_hook::consts::SIGHUP, Arc::clone(&reload))?;
         signal_hook::flag::register(signal_hook::consts::SIGTERM, Arc::clone(&shutdown))?;
         // signal_hook registers handlers with SA_RESTART, which causes read(2)
@@ -223,27 +258,48 @@ fn run(opt: Opt) -> Result<()> {
     }
 
     // Input source: socket activation > --device > stdin
+    // Store raw fd for non-blocking drain after SIGTERM.
+    #[cfg(unix)]
+    let input_raw_fd: Option<i32>;
+    #[cfg(not(unix))]
+    let input_raw_fd: Option<i32> = None;
     let input: Box<dyn io::Read> = if let Some(fd) = listen_fd() {
         eprintln!("poopd: using socket-activated fd");
+        #[cfg(unix)]
+        {
+            input_raw_fd = Some(3); // SD_LISTEN_FDS_START
+        }
         fd
     } else if let Some(ref device_path) = device_path {
-        setup_fifo(device_path)?
+        let (file, raw_fd) = setup_fifo(device_path)?;
+        #[cfg(unix)]
+        {
+            input_raw_fd = Some(raw_fd);
+        }
+        Box::new(file)
     } else {
+        #[cfg(unix)]
+        {
+            input_raw_fd = None;
+        }
         Box::new(io::stdin())
     };
 
     let mut reader = io::BufReader::new(input);
+    let mut spool_seq: u64 = 0;
     let mut current: Option<SpoolFile> = Some(SpoolFile::open(
         &spool_dir,
         compress_level,
         dict_data.as_deref(),
+        spool_seq,
     )?);
+    spool_seq += 1;
     let mut line_buf = Vec::new();
 
     loop {
-        // SIGTERM: graceful shutdown
+        // SIGTERM: graceful shutdown — drain remaining pipe buffer first
         if shutdown.load(Ordering::Relaxed) {
-            eprintln!("poopd: shutting down (SIGTERM)");
+            eprintln!("poopd: shutting down (SIGTERM), draining buffer");
             break;
         }
 
@@ -258,27 +314,22 @@ fn run(opt: Opt) -> Result<()> {
             ) {
                 Ok(new_config) => {
                     router = Router::new(new_config.route.rules.clone());
-                    match Redactor::new(&new_config.redact.rules) {
-                        Ok(r) => redactor = r,
-                        Err(e) => eprintln!("poopd: bad redaction config, keeping old: {e}"),
-                    }
+                    redactor = Redactor::new(&new_config.redact.rules);
                     use_tags =
                         cli_tags || !new_config.route.rules.is_empty() || !redactor.is_empty();
                     rotate_bytes = new_config.spool.rotate_mb * 1024 * 1024;
                     rotate_sec = new_config.spool.rotate_sec;
                     compress_level = new_config.compress.level;
                     spool_dir = new_config.spool.dir.clone();
-                    dict_data = new_config
-                        .compress
-                        .dict
-                        .as_ref()
-                        .and_then(|p| match fs::read(p) {
-                            Ok(d) => Some(d),
-                            Err(e) => {
-                                eprintln!("poopd: dictionary reload failed: {e}");
-                                None
-                            }
-                        });
+                    // CLI --dict takes precedence over config file
+                    let reload_dict_path = cli_dict.as_ref().or(new_config.compress.dict.as_ref());
+                    dict_data = reload_dict_path.and_then(|p| match fs::read(p) {
+                        Ok(d) => Some(d),
+                        Err(e) => {
+                            eprintln!("poopd: dictionary reload failed: {e}");
+                            None
+                        }
+                    });
                     eprintln!("poopd: config reloaded");
                 }
                 Err(e) => eprintln!("poopd: config reload failed: {e}"),
@@ -289,7 +340,7 @@ fn run(opt: Opt) -> Result<()> {
             Ok(true) => {}
             Ok(false) => {
                 if shutdown.load(Ordering::Relaxed) {
-                    eprintln!("poopd: shutting down (SIGTERM)");
+                    eprintln!("poopd: shutting down (SIGTERM), draining buffer");
                 }
                 break;
             }
@@ -332,8 +383,9 @@ fn run(opt: Opt) -> Result<()> {
 
         // Write with ENOSPC resilience: if no spool file, try to recover
         if current.is_none() {
-            match SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref()) {
+            match SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref(), spool_seq) {
                 Ok(sf) => {
+                    spool_seq += 1;
                     eprintln!("poopd: spool recovered, resuming writes");
                     current = Some(sf);
                 }
@@ -360,9 +412,31 @@ fn run(opt: Opt) -> Result<()> {
             {
                 eprintln!("poopd: spool finish error: {e}");
             }
-            match SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref()) {
-                Ok(sf) => current = Some(sf),
+            match SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref(), spool_seq) {
+                Ok(sf) => {
+                    spool_seq += 1;
+                    current = Some(sf);
+                }
                 Err(e) => eprintln!("poopd: cannot rotate spool: {e}"),
+            }
+        }
+    }
+
+    // Drain remaining data from pipe buffer after SIGTERM.
+    // Switch to non-blocking I/O so we don't hang waiting for new writers.
+    #[cfg(unix)]
+    if let Some(fd) = input_raw_fd {
+        unsafe {
+            let flags = libc::fcntl(fd, libc::F_GETFL);
+            libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK);
+        }
+        let remaining = drain_remaining(&mut reader, &mut line_buf);
+        if !remaining.is_empty() {
+            eprintln!("poopd: drained {} lines from pipe buffer", remaining.len());
+            for line in remaining {
+                if let Some(ref mut sf) = current {
+                    let _ = sf.write_line(&line);
+                }
             }
         }
     }
@@ -400,9 +474,12 @@ fn listen_fd() -> Option<Box<dyn io::Read>> {
 }
 
 /// Create a named FIFO at the given path and open it for reading.
+///
+/// Returns the opened File and its raw fd (for later non-blocking drain).
 #[cfg(unix)]
-fn setup_fifo(path: &std::path::Path) -> Result<Box<dyn io::Read>> {
+fn setup_fifo(path: &std::path::Path) -> Result<(fs::File, i32)> {
     use std::os::unix::fs::FileTypeExt;
+    use std::os::unix::io::AsRawFd;
 
     // Remove existing file if it's a FIFO
     if path.exists() {
@@ -429,14 +506,16 @@ fn setup_fifo(path: &std::path::Path) -> Result<Box<dyn io::Read>> {
         .write(true)
         .open(path)
         .with_context(|| format!("opening FIFO {}", path.display()))?;
-    Ok(Box::new(file))
+    let raw_fd = file.as_raw_fd();
+    Ok((file, raw_fd))
 }
 
 #[cfg(unix)]
 fn nix_mkfifo(path: &std::path::Path) -> Result<()> {
     use std::ffi::CString;
     let c_path = CString::new(path.to_str().context("non-UTF8 path")?)?;
-    let ret = unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) };
+    // 0o622: owner rw, group/other write-only (like stderr)
+    let ret = unsafe { libc::mkfifo(c_path.as_ptr(), 0o622) };
     if ret != 0 {
         Err(std::io::Error::last_os_error()).with_context(|| format!("mkfifo {}", path.display()))
     } else {
@@ -445,7 +524,7 @@ fn nix_mkfifo(path: &std::path::Path) -> Result<()> {
 }
 
 #[cfg(not(unix))]
-fn setup_fifo(_path: &std::path::Path) -> Result<Box<dyn io::Read>> {
+fn setup_fifo(_path: &std::path::Path) -> Result<(fs::File, i32)> {
     anyhow::bail!("/dev/stdpoop FIFO is only supported on Unix systems")
 }
 

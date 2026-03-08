@@ -2,7 +2,7 @@
        docker-build docker-check docker-test docker-test-sigterm \
        docker-test-socket docker-test-completions docker-test-dist \
        docker-test-deb docker-test-libstdpoop docker-test-workload \
-       docker-test-all demo dev
+       docker-test-all docker-bench docker-stress demo dev
 
 # ── Local (inside dev container) ──────────────────────
 
@@ -111,6 +111,23 @@ docker-test-workload: docker-build
 	@docker run --rm \
 		-v $(CURDIR)/tests:/tests:ro \
 		--entrypoint bash $(RUNTIME_IMG) /tests/workload.sh
+
+docker-bench: docker-build
+	@echo "=== throughput benchmark ==="
+	@docker run --rm \
+		-v $(CURDIR)/tests:/tests:ro \
+		--entrypoint bash $(RUNTIME_IMG) /tests/bench-throughput.sh
+
+docker-stress: docker-build
+	@echo "=== stress: rotation ==="
+	@docker run --rm \
+		-v $(CURDIR)/tests:/tests:ro \
+		--entrypoint bash $(RUNTIME_IMG) /tests/stress-rotation.sh
+	@echo ""
+	@echo "=== stress: SIGHUP reload ==="
+	@docker run --rm \
+		-v $(CURDIR)/tests:/tests:ro \
+		--entrypoint bash $(RUNTIME_IMG) /tests/stress-reload.sh
 
 docker-test-all: docker-check docker-test docker-test-socket docker-test-completions docker-test-dist docker-test-sigterm docker-test-libstdpoop docker-test-workload
 	@echo ""

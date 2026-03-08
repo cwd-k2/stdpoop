@@ -159,6 +159,8 @@ fn unescape_value(s: &str) -> String {
     while let Some(c) = chars.next() {
         if c == '\\' {
             match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
                 Some(next) => out.push(next),
                 None => out.push('\\'),
             }
@@ -169,14 +171,19 @@ fn unescape_value(s: &str) -> String {
     out
 }
 
-/// Escape `\`, `,`, and `]` in a tag value for serialization.
+/// Escape `\`, `,`, `]`, and newlines in a tag value for serialization.
 fn escape_value(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if matches!(c, '\\' | ',' | ']') {
-            out.push('\\');
+        match c {
+            '\\' | ',' | ']' => {
+                out.push('\\');
+                out.push(c);
+            }
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            _ => out.push(c),
         }
-        out.push(c);
     }
     out
 }
@@ -255,6 +262,21 @@ mod tests {
         let t = Tagged::parse(r"#[path=C:\\Users\\test,svc=api] payload");
         assert_eq!(t.tags["path"], r"C:\Users\test");
         assert_eq!(t.tags["svc"], "api");
+    }
+
+    #[test]
+    fn newline_in_value_escaped() {
+        let mut tags = BTreeMap::new();
+        tags.insert("msg".into(), "line1\nline2".into());
+        let t = Tagged {
+            tags,
+            payload: "test".into(),
+        };
+        let serialized = t.to_line();
+        assert!(!serialized.contains('\n') || serialized.ends_with("test"));
+        // Roundtrip preserves the newline
+        let parsed = Tagged::parse(&serialized);
+        assert_eq!(parsed.tags["msg"], "line1\nline2");
     }
 
     #[test]

@@ -202,6 +202,118 @@ fn dictionary_compression_roundtrip() {
 }
 
 #[test]
+fn rotation_creates_multiple_files() {
+    let dir = tempfile::tempdir().unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_poopd"))
+        .args([
+            "--spool",
+            dir.path().to_str().unwrap(),
+            "--rotate-mb",
+            "0", // rotate_bytes = 0 → rotate after every line
+            "--rotate-sec",
+            "9999",
+        ])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("failed to start poopd");
+
+    let line_count = 10;
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        for i in 0..line_count {
+            writeln!(stdin, "rotation test line {i}").unwrap();
+        }
+    }
+
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "poopd failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let files = find_zst_files(dir.path());
+    // With rotate-mb=0, every line triggers rotation → multiple files
+    assert!(
+        files.len() > 1,
+        "expected multiple spool files, got {}",
+        files.len()
+    );
+
+    // Verify all lines are recoverable across all files
+    let mut all_lines: Vec<String> = Vec::new();
+    for f in &files {
+        let content = decompress(f);
+        all_lines.extend(content.lines().map(String::from));
+    }
+    assert_eq!(
+        all_lines.len(),
+        line_count,
+        "expected {line_count} lines across {} files, got {}",
+        files.len(),
+        all_lines.len()
+    );
+}
+
+#[test]
+fn redaction_with_invalid_pattern_still_works() {
+    // Config with one bad regex and one good one — only the good one should apply
+    let dir = tempfile::tempdir().unwrap();
+    let config_path = dir.path().join("test.toml");
+    std::fs::write(
+        &config_path,
+        r#"
+[[redact.rules]]
+pattern = "[invalid"
+replacement = "[BAD]"
+
+[[redact.rules]]
+pattern = "secret_\\w+"
+replacement = "[REDACTED]"
+"#,
+    )
+    .unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_poopd"))
+        .args([
+            "--spool",
+            dir.path().to_str().unwrap(),
+            "--config",
+            config_path.to_str().unwrap(),
+        ])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("failed to start poopd");
+
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        writeln!(stdin, "key=secret_abc123 other=hello").unwrap();
+    }
+
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+
+    // Verify stderr contains the skipped pattern warning
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("skipping invalid redaction pattern"),
+        "expected warning about invalid pattern in stderr: {stderr}"
+    );
+
+    // Verify the good rule was applied
+    let files = find_zst_files(dir.path());
+    assert!(!files.is_empty());
+    let content = decompress(&files[0]);
+    assert!(
+        content.contains("[REDACTED]"),
+        "good redaction rule should still apply: {content}"
+    );
+}
+
+#[test]
 fn compression_level_validation() {
     let output = Command::new(env!("CARGO_BIN_EXE_poopd"))
         .args(["--level", "0"])

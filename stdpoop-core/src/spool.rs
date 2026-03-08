@@ -10,12 +10,15 @@ pub fn spool_dir(base: &Path, ts: &DateTime<Utc>) -> PathBuf {
     base.join(ts.format("%Y/%m/%d/%H").to_string())
 }
 
-/// Construct the full spool file path.
+/// Construct the full spool file path with a sequence number for uniqueness.
 ///
-/// Format: `{dir}/{host}.{pid}.{timestamp_ms}.poop.zst`
-pub fn spool_path(base: &Path, host: &str, pid: u32, ts: &DateTime<Utc>) -> PathBuf {
+/// Format: `{dir}/{host}.{pid}.{timestamp_ms}.{seq}.poop.zst`
+pub fn spool_path(base: &Path, host: &str, pid: u32, ts: &DateTime<Utc>, seq: u64) -> PathBuf {
     let dir = spool_dir(base, ts);
-    dir.join(format!("{host}.{pid}.{}.poop.zst", ts.timestamp_millis()))
+    dir.join(format!(
+        "{host}.{pid}.{}.{seq}.poop.zst",
+        ts.timestamp_millis()
+    ))
 }
 
 /// Walk a spool directory tree and collect all `.poop.zst` files, sorted by path.
@@ -57,8 +60,16 @@ mod tests {
     #[test]
     fn spool_path_format() {
         let ts = Utc.with_ymd_and_hms(2026, 3, 8, 14, 30, 0).unwrap();
-        let p = spool_path(Path::new("/var/spool/stdpoop"), "myhost", 1234, &ts);
+        let p = spool_path(Path::new("/var/spool/stdpoop"), "myhost", 1234, &ts, 0);
         assert!(p.to_str().unwrap().ends_with(".poop.zst"));
         assert!(p.to_str().unwrap().contains("myhost.1234."));
+    }
+
+    #[test]
+    fn spool_path_seq_uniqueness() {
+        let ts = Utc.with_ymd_and_hms(2026, 3, 8, 14, 30, 0).unwrap();
+        let p0 = spool_path(Path::new("/tmp"), "h", 1, &ts, 0);
+        let p1 = spool_path(Path::new("/tmp"), "h", 1, &ts, 1);
+        assert_ne!(p0, p1);
     }
 }
