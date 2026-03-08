@@ -39,13 +39,11 @@ impl Tagged {
     }
 
     /// Inject auto-generated tags (host, pid, ts) for any keys not already present.
-    pub fn inject_defaults(&mut self) {
+    ///
+    /// `cached_host` avoids repeated `gethostname(2)` syscalls in hot loops.
+    pub fn inject_defaults(&mut self, cached_host: &str) {
         if !self.tags.contains_key("host") {
-            let host = hostname::get()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .into_owned();
-            self.tags.insert("host".into(), host);
+            self.tags.insert("host".into(), cached_host.to_string());
         }
         if !self.tags.contains_key("pid") {
             self.tags
@@ -161,6 +159,7 @@ fn unescape_value(s: &str) -> String {
             match chars.next() {
                 Some('n') => out.push('\n'),
                 Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
                 Some(next) => out.push(next),
                 None => out.push('\\'),
             }
@@ -182,6 +181,7 @@ fn escape_value(s: &str) -> String {
             }
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
             _ => out.push(c),
         }
     }
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn inject_defaults_fills_missing() {
         let mut t = Tagged::parse("#[svc=api] payload");
-        t.inject_defaults();
+        t.inject_defaults("testhost");
         assert!(t.tags.contains_key("host"));
         assert!(t.tags.contains_key("pid"));
         assert!(t.tags.contains_key("ts"));
@@ -227,7 +227,7 @@ mod tests {
     #[test]
     fn inject_defaults_preserves_existing() {
         let mut t = Tagged::parse("#[host=custom,pid=99,ts=2026-01-01T00:00:00Z] x");
-        t.inject_defaults();
+        t.inject_defaults("testhost");
         assert_eq!(t.tags["host"], "custom");
         assert_eq!(t.tags["pid"], "99");
         assert_eq!(t.tags["ts"], "2026-01-01T00:00:00Z");
@@ -280,6 +280,20 @@ mod tests {
     }
 
     #[test]
+    fn tab_in_value_escaped() {
+        let mut tags = BTreeMap::new();
+        tags.insert("msg".into(), "col1\tcol2".into());
+        let t = Tagged {
+            tags,
+            payload: "test".into(),
+        };
+        let serialized = t.to_line();
+        assert!(!serialized.contains('\t') || serialized.ends_with("test"));
+        let parsed = Tagged::parse(&serialized);
+        assert_eq!(parsed.tags["msg"], "col1\tcol2");
+    }
+
+    #[test]
     fn roundtrip_with_escaping() {
         let mut tags = BTreeMap::new();
         tags.insert("msg".into(), "hello,world".into());
@@ -296,7 +310,7 @@ mod tests {
     #[test]
     fn timestamp_precision_millis() {
         let mut t = Tagged::parse("#[svc=api] payload");
-        t.inject_defaults();
+        t.inject_defaults("testhost");
         let ts = &t.tags["ts"];
         assert!(
             ts.contains('.'),

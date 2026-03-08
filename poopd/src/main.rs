@@ -4,11 +4,17 @@ use std::path::PathBuf;
 use std::process;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use chrono::Utc;
 use clap::Parser;
+
+macro_rules! log {
+    ($($arg:tt)*) => {
+        eprintln!("poopd: [{}] {}", Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ"), format_args!($($arg)*))
+    };
+}
 
 use stdpoop_core::config::Config;
 use stdpoop_core::redact::Redactor;
@@ -64,14 +70,11 @@ impl SpoolFile {
         level: i32,
         dict: Option<&[u8]>,
         seq: u64,
+        host: &str,
     ) -> Result<Self> {
-        let host = hostname::get()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned();
         let pid = process::id();
         let now = Utc::now();
-        let path = spool::spool_path(spool_base, &host, pid, &now, seq);
+        let path = spool::spool_path(spool_base, host, pid, &now, seq);
 
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
@@ -109,18 +112,25 @@ fn should_rotate(spool: &SpoolFile, rotate_bytes: u64, rotate_sec: u64) -> bool 
     spool.bytes_written >= rotate_bytes || spool.opened_at.elapsed().as_secs() >= rotate_sec
 }
 
+/// Maximum line length (1 MB). Lines exceeding this are truncated.
+const MAX_LINE_LEN: usize = 1024 * 1024;
+
 /// Read a line from `reader`, checking the `shutdown` flag on EINTR.
 ///
 /// Unlike `BufReader::read_until`, this does not blindly retry on
 /// `ErrorKind::Interrupted`.  When SIGTERM delivers EINTR to the blocking
 /// `read(2)`, this function notices the flag and returns `Ok(false)`,
 /// allowing the caller to break out of the main loop.
+///
+/// Lines exceeding `MAX_LINE_LEN` are truncated and the remainder is
+/// discarded up to (and including) the next newline.
 fn read_line_interruptible(
     reader: &mut io::BufReader<Box<dyn io::Read>>,
     buf: &mut Vec<u8>,
     shutdown: &AtomicBool,
 ) -> io::Result<bool> {
     buf.clear();
+    let mut truncated = false;
     loop {
         let (found, consumed) = {
             let available = match reader.fill_buf() {
@@ -138,11 +148,24 @@ fn read_line_interruptible(
             }
             match available.iter().position(|&b| b == b'\n') {
                 Some(pos) => {
-                    buf.extend_from_slice(&available[..pos]);
+                    if !truncated {
+                        let take = pos.min(MAX_LINE_LEN - buf.len().min(MAX_LINE_LEN));
+                        buf.extend_from_slice(&available[..take]);
+                    }
                     (true, pos + 1)
                 }
                 None => {
-                    buf.extend_from_slice(available);
+                    if !truncated {
+                        let remaining = MAX_LINE_LEN.saturating_sub(buf.len());
+                        if remaining > 0 {
+                            let take = available.len().min(remaining);
+                            buf.extend_from_slice(&available[..take]);
+                        }
+                        if buf.len() >= MAX_LINE_LEN {
+                            truncated = true;
+                            log!("line exceeds {} bytes, truncating", MAX_LINE_LEN);
+                        }
+                    }
                     (false, available.len())
                 }
             }
@@ -207,6 +230,11 @@ fn load_config(
 }
 
 fn run(opt: Opt) -> Result<()> {
+    let cached_host = hostname::get()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+
     // Store CLI overrides for SIGHUP reload
     let cli_spool = opt.spool;
     let cli_level = opt.level;
@@ -264,7 +292,7 @@ fn run(opt: Opt) -> Result<()> {
     #[cfg(not(unix))]
     let input_raw_fd: Option<i32> = None;
     let input: Box<dyn io::Read> = if let Some(fd) = listen_fd() {
-        eprintln!("poopd: using socket-activated fd");
+        log!("using socket-activated fd");
         #[cfg(unix)]
         {
             input_raw_fd = Some(3); // SD_LISTEN_FDS_START
@@ -292,14 +320,17 @@ fn run(opt: Opt) -> Result<()> {
         compress_level,
         dict_data.as_deref(),
         spool_seq,
+        &cached_host,
     )?);
     spool_seq += 1;
     let mut line_buf = Vec::new();
+    let mut enospc_backoff = Duration::from_secs(1);
+    let mut enospc_next_retry = Instant::now();
 
     loop {
         // SIGTERM: graceful shutdown — drain remaining pipe buffer first
         if shutdown.load(Ordering::Relaxed) {
-            eprintln!("poopd: shutting down (SIGTERM), draining buffer");
+            log!("shutting down (SIGTERM), draining buffer");
             break;
         }
 
@@ -326,13 +357,13 @@ fn run(opt: Opt) -> Result<()> {
                     dict_data = reload_dict_path.and_then(|p| match fs::read(p) {
                         Ok(d) => Some(d),
                         Err(e) => {
-                            eprintln!("poopd: dictionary reload failed: {e}");
+                            log!("dictionary reload failed: {e}");
                             None
                         }
                     });
-                    eprintln!("poopd: config reloaded");
+                    log!("config reloaded");
                 }
-                Err(e) => eprintln!("poopd: config reload failed: {e}"),
+                Err(e) => log!("config reload failed: {e}"),
             }
         }
 
@@ -340,12 +371,12 @@ fn run(opt: Opt) -> Result<()> {
             Ok(true) => {}
             Ok(false) => {
                 if shutdown.load(Ordering::Relaxed) {
-                    eprintln!("poopd: shutting down (SIGTERM), draining buffer");
+                    log!("shutting down (SIGTERM), draining buffer");
                 }
                 break;
             }
             Err(e) => {
-                eprintln!("poopd: read error: {e}");
+                log!("read error: {e}");
                 break;
             }
         }
@@ -355,7 +386,7 @@ fn run(opt: Opt) -> Result<()> {
         // Process line through tag/route/redact pipeline
         let output = if use_tags {
             let mut tagged = Tagged::parse(&String::from_utf8_lossy(&line));
-            tagged.inject_defaults();
+            tagged.inject_defaults(&cached_host);
 
             match router.evaluate(&tagged) {
                 Action::Drop => continue,
@@ -363,7 +394,7 @@ fn run(opt: Opt) -> Result<()> {
                 Action::Tee(target) => match target.as_str() {
                     "stdout" => println!("{}", tagged.to_line()),
                     "stderr" => eprintln!("{}", tagged.to_line()),
-                    _ => {}
+                    other => log!("unsupported tee target: {other}"),
                 },
             }
 
@@ -381,21 +412,35 @@ fn run(opt: Opt) -> Result<()> {
             line
         };
 
-        // Write with ENOSPC resilience: if no spool file, try to recover
+        // Write with ENOSPC resilience: if no spool file, try to recover with backoff
         if current.is_none() {
-            match SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref(), spool_seq) {
+            if Instant::now() < enospc_next_retry {
+                continue; // still in backoff window, drop line
+            }
+            match SpoolFile::open(
+                &spool_dir,
+                compress_level,
+                dict_data.as_deref(),
+                spool_seq,
+                &cached_host,
+            ) {
                 Ok(sf) => {
                     spool_seq += 1;
-                    eprintln!("poopd: spool recovered, resuming writes");
+                    enospc_backoff = Duration::from_secs(1); // reset on success
+                    log!("spool recovered, resuming writes");
                     current = Some(sf);
                 }
-                Err(_) => continue,
+                Err(_) => {
+                    enospc_next_retry = Instant::now() + enospc_backoff;
+                    enospc_backoff = (enospc_backoff * 2).min(Duration::from_secs(30));
+                    continue;
+                }
             }
         }
         if let Some(ref mut sf) = current
             && sf.write_line(&output).is_err()
         {
-            eprintln!("poopd: write error (disk full?), dropping lines");
+            log!("write error (disk full?), dropping lines");
             if let Some(sf) = current.take() {
                 let _ = sf.finish();
             }
@@ -410,14 +455,20 @@ fn run(opt: Opt) -> Result<()> {
             if let Some(sf) = current.take()
                 && let Err(e) = sf.finish()
             {
-                eprintln!("poopd: spool finish error: {e}");
+                log!("spool finish error: {e}");
             }
-            match SpoolFile::open(&spool_dir, compress_level, dict_data.as_deref(), spool_seq) {
+            match SpoolFile::open(
+                &spool_dir,
+                compress_level,
+                dict_data.as_deref(),
+                spool_seq,
+                &cached_host,
+            ) {
                 Ok(sf) => {
                     spool_seq += 1;
                     current = Some(sf);
                 }
-                Err(e) => eprintln!("poopd: cannot rotate spool: {e}"),
+                Err(e) => log!("cannot rotate spool: {e}"),
             }
         }
     }
@@ -428,11 +479,13 @@ fn run(opt: Opt) -> Result<()> {
     if let Some(fd) = input_raw_fd {
         unsafe {
             let flags = libc::fcntl(fd, libc::F_GETFL);
-            libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK);
+            if flags >= 0 {
+                libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK);
+            }
         }
         let remaining = drain_remaining(&mut reader, &mut line_buf);
         if !remaining.is_empty() {
-            eprintln!("poopd: drained {} lines from pipe buffer", remaining.len());
+            log!("drained {} lines from pipe buffer", remaining.len());
             for line in remaining {
                 if let Some(ref mut sf) = current {
                     let _ = sf.write_line(&line);
@@ -496,7 +549,7 @@ fn setup_fifo(path: &std::path::Path) -> Result<(fs::File, i32)> {
 
     // Create the FIFO
     nix_mkfifo(path)?;
-    eprintln!("poopd: listening on FIFO {}", path.display());
+    log!("listening on FIFO {}", path.display());
 
     // Open O_RDWR: prevents EOF when all writers disconnect.
     // The reader-side write reference keeps the pipe alive; read() blocks

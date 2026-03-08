@@ -24,25 +24,37 @@ pub fn spool_path(base: &Path, host: &str, pid: u32, ts: &DateTime<Utc>, seq: u6
 /// Walk a spool directory tree and collect all `.poop.zst` files, sorted by path.
 pub fn list_spool_files(dir: &Path) -> Result<Vec<PathBuf>> {
     let mut files = Vec::new();
-    collect_poop_files(dir, &mut files)?;
+    collect_poop_files(dir, &mut files);
     files.sort();
     Ok(files)
 }
 
-fn collect_poop_files(dir: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
+fn collect_poop_files(dir: &Path, files: &mut Vec<PathBuf>) {
     if !dir.is_dir() {
-        return Ok(());
+        return;
     }
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
+    let entries = match std::fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(e) => {
+            eprintln!("warning: cannot read {}: {e}", dir.display());
+            return;
+        }
+    };
+    for entry in entries {
+        let entry = match entry {
+            Ok(e) => e,
+            Err(e) => {
+                eprintln!("warning: skipping entry in {}: {e}", dir.display());
+                continue;
+            }
+        };
         let path = entry.path();
         if path.is_dir() {
-            collect_poop_files(&path, files)?;
+            collect_poop_files(&path, files);
         } else if path.extension().is_some_and(|e| e == "zst") {
             files.push(path);
         }
     }
-    Ok(())
 }
 
 #[cfg(test)]

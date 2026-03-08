@@ -171,7 +171,15 @@ impl Config {
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         let config: Config =
             toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
+        config.validate()?;
         Ok(config)
+    }
+
+    fn validate(&self) -> Result<()> {
+        if !(1..=22).contains(&self.compress.level) {
+            anyhow::bail!("compress.level must be 1–22, got {}", self.compress.level);
+        }
+        Ok(())
     }
 }
 

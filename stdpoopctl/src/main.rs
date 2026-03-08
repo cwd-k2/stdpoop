@@ -166,12 +166,27 @@ fn summarize(
         }
 
         files_scanned += 1;
-        let file = std::fs::File::open(f)?;
-        let decoder = zstd::Decoder::new(file)?;
+        let file = match std::fs::File::open(f) {
+            Ok(f) => f,
+            Err(e) => {
+                eprintln!("stdpoopctl: skipping {}: {e}", f.display());
+                continue;
+            }
+        };
+        let decoder = match zstd::Decoder::new(file) {
+            Ok(d) => d,
+            Err(e) => {
+                eprintln!("stdpoopctl: skipping corrupt {}: {e}", f.display());
+                continue;
+            }
+        };
         let reader = std::io::BufReader::new(decoder);
 
         for line in reader.lines() {
-            let line = line?;
+            let line = match line {
+                Ok(l) => l,
+                Err(_) => break, // truncated zstd frame
+            };
             total_lines += 1;
             let normalized = normalize_message(&line);
 
@@ -249,6 +264,9 @@ struct StinkReport {
     level: String,
 }
 
+/// Maximum unique patterns tracked by stink to bound memory usage.
+const STINK_MAX_UNIQUE: usize = 100_000;
+
 fn stink(spool_dir: &std::path::Path, minutes: u64) -> Result<StinkReport> {
     let files = spool::list_spool_files(spool_dir)?;
     let cutoff = Utc::now() - Duration::minutes(minutes as i64);
@@ -270,18 +288,35 @@ fn stink(spool_dir: &std::path::Path, minutes: u64) -> Result<StinkReport> {
         }
 
         files_counted += 1;
-        let file = std::fs::File::open(f)?;
-        let decoder = zstd::Decoder::new(file)?;
+        let file = match std::fs::File::open(f) {
+            Ok(f) => f,
+            Err(e) => {
+                eprintln!("stdpoopctl: skipping {}: {e}", f.display());
+                continue;
+            }
+        };
+        let decoder = match zstd::Decoder::new(file) {
+            Ok(d) => d,
+            Err(e) => {
+                eprintln!("stdpoopctl: skipping corrupt {}: {e}", f.display());
+                continue;
+            }
+        };
         let reader = std::io::BufReader::new(decoder);
 
         for line in reader.lines() {
-            let line = line?;
+            let line = match line {
+                Ok(l) => l,
+                Err(_) => break,
+            };
             total_lines += 1;
             let lower = line.to_lowercase();
             if error_words.iter().any(|w| lower.contains(w)) {
                 error_lines += 1;
             }
-            unique.insert(normalize_message(&line));
+            if unique.len() < STINK_MAX_UNIQUE {
+                unique.insert(normalize_message(&line));
+            }
         }
     }
 
@@ -340,6 +375,11 @@ fn compact(spool_dir: &std::path::Path, max_age_str: &str, dry_run: bool) -> Res
         }
     }
 
+    // Clean up empty directories bottom-up
+    if !dry_run {
+        remove_empty_dirs(spool_dir);
+    }
+
     if dry_run {
         println!("(dry run, nothing removed)");
     } else {
@@ -347,6 +387,21 @@ fn compact(spool_dir: &std::path::Path, max_age_str: &str, dry_run: bool) -> Res
     }
 
     Ok(())
+}
+
+/// Remove empty directories bottom-up under `dir`, leaving `dir` itself.
+fn remove_empty_dirs(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            remove_empty_dirs(&path);
+            // Try removing — fails silently if not empty
+            let _ = std::fs::remove_dir(&path);
+        }
+    }
 }
 
 fn parse_duration_hours(s: &str) -> Result<i64> {
@@ -516,6 +571,31 @@ fn ship_s3(
     Ok(())
 }
 
+/// Parse `host:port` with IPv6 bracket notation support.
+///
+/// Accepts:
+///   - `host:port`       → Some(("host", "port"))
+///   - `[::1]:514`       → Some(("::1", "514"))
+///   - `host` / `[::1]`  → None
+fn parse_host_port(s: &str) -> Option<(&str, &str)> {
+    if let Some(rest) = s.strip_prefix('[') {
+        // [host]:port
+        let (host, after) = rest.split_once(']')?;
+        let port = after.strip_prefix(':')?;
+        if port.is_empty() {
+            return None;
+        }
+        Some((host, port))
+    } else {
+        // Plain host:port — but only if exactly one colon (avoids bare IPv6)
+        let (host, port) = s.rsplit_once(':')?;
+        if host.contains(':') || port.is_empty() {
+            return None;
+        }
+        Some((host, port))
+    }
+}
+
 /// Ship spool contents to syslog via the `logger` command.
 /// Decompresses the file and pipes lines to logger's stdin.
 fn ship_syslog(
@@ -540,7 +620,7 @@ fn ship_syslog(
         cfg.tag.clone(),
     ];
     if let Some(ref server) = cfg.server {
-        if let Some((host, port)) = server.rsplit_once(':') {
+        if let Some((host, port)) = parse_host_port(server) {
             args.extend([
                 "-n".to_string(),
                 host.to_string(),
@@ -548,7 +628,12 @@ fn ship_syslog(
                 port.to_string(),
             ]);
         } else {
-            args.extend(["-n".to_string(), server.clone()]);
+            // Bare hostname or IPv6 without port — strip brackets if present
+            let host = server
+                .strip_prefix('[')
+                .and_then(|s| s.strip_suffix(']'))
+                .unwrap_or(server);
+            args.extend(["-n".to_string(), host.to_string()]);
         }
     }
 
@@ -572,8 +657,10 @@ fn ship_syslog(
     Ok(())
 }
 
-/// Ship via an arbitrary command template.
-/// `{file}` → full path, `{basename}` → filename only.
+/// Ship via an arbitrary command, passing file paths as positional arguments.
+///
+/// The command is executed as `sh -c "$run" -- "$file" "$basename"`.
+/// Use `$1` for the full path and `$2` for the filename in `ship.command.run`.
 fn ship_command(
     file: &std::path::Path,
     cfg: &stdpoop_core::config::CommandShipConfig,
@@ -581,18 +668,21 @@ fn ship_command(
     if cfg.run.is_empty() {
         anyhow::bail!("ship.command.run is not configured");
     }
-    let cmd = cfg
-        .run
-        .replace("{file}", &file.display().to_string())
-        .replace(
-            "{basename}",
-            file.file_name().unwrap_or_default().to_str().unwrap_or(""),
+    if cfg.run.contains("{file}") || cfg.run.contains("{basename}") {
+        anyhow::bail!(
+            "ship.command.run uses deprecated {{file}}/{{basename}} templates. \
+             Use $1 (full path) and $2 (basename) instead. \
+             Example: run = 'cp -- \"$1\" /backup/\"$2\"'"
         );
+    }
+
+    let file_str = file.display().to_string();
+    let basename = file.file_name().unwrap_or_default().to_str().unwrap_or("");
 
     let output = std::process::Command::new("sh")
-        .args(["-c", &cmd])
+        .args(["-c", &cfg.run, "--", &file_str, basename])
         .output()
-        .with_context(|| format!("running ship command: {cmd}"))?;
+        .with_context(|| format!("running ship command: {}", cfg.run))?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -604,6 +694,13 @@ fn ship_command(
 // ── Alert ──
 
 fn send_alert(url: &str, report: &StinkReport) -> Result<()> {
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        anyhow::bail!(
+            "webhook URL must use http:// or https:// scheme, got: {}",
+            url.split(':').next().unwrap_or("(empty)")
+        );
+    }
+
     let payload = serde_json::json!({
         "text": format!(
             "stdpoop {}: score {}/100 ({} files, {} lines, {} errors)",
@@ -817,7 +914,7 @@ mod tests {
             s3: S3ShipConfig::default(),
             syslog: SyslogShipConfig::default(),
             command: CommandShipConfig {
-                run: format!("cp {{file}} {}", dest_path.display()),
+                run: format!("cp -- \"$1\" {}", dest_path.display()),
             },
         };
 
@@ -880,6 +977,56 @@ mod tests {
         assert_eq!(report.files_shipped, 1);
         assert_eq!(report.files_deleted, 1);
         assert!(!fake_file.exists(), "file should be deleted after shipping");
+    }
+
+    #[test]
+    fn ship_command_rejects_legacy_template() {
+        use stdpoop_core::config::CommandShipConfig;
+
+        let cfg = CommandShipConfig {
+            run: "cp {file} /backup/".into(),
+        };
+        let result = ship_command(std::path::Path::new("/tmp/test.poop.zst"), &cfg);
+        assert!(result.is_err());
+        let err = result.unwrap_err().to_string();
+        assert!(
+            err.contains("deprecated"),
+            "should mention deprecated: {err}"
+        );
+    }
+
+    #[test]
+    fn parse_host_port_ipv4() {
+        assert_eq!(
+            parse_host_port("syslog.local:514"),
+            Some(("syslog.local", "514"))
+        );
+        assert_eq!(
+            parse_host_port("192.168.1.1:5514"),
+            Some(("192.168.1.1", "5514"))
+        );
+    }
+
+    #[test]
+    fn parse_host_port_ipv6() {
+        assert_eq!(parse_host_port("[::1]:514"), Some(("::1", "514")));
+        assert_eq!(
+            parse_host_port("[2001:db8::1]:5514"),
+            Some(("2001:db8::1", "5514"))
+        );
+    }
+
+    #[test]
+    fn parse_host_port_no_port() {
+        assert_eq!(parse_host_port("syslog.local"), None);
+        assert_eq!(parse_host_port("[::1]"), None);
+        assert_eq!(parse_host_port("::1"), None); // bare IPv6 without brackets
+    }
+
+    #[test]
+    fn parse_host_port_edge_cases() {
+        assert_eq!(parse_host_port("host:"), None); // empty port
+        assert_eq!(parse_host_port("[::1]:"), None); // empty port with brackets
     }
 
     #[test]

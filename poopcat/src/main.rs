@@ -172,7 +172,9 @@ fn list_files(dir: &std::path::Path) -> Result<()> {
 fn cat_directory(dir: &std::path::Path, filters: &Filters, dict: Option<&[u8]>) -> Result<()> {
     let files = spool::list_spool_files(dir)?;
     for f in files {
-        cat_poop(&f, filters, dict)?;
+        if let Err(e) = cat_poop(&f, filters, dict) {
+            eprintln!("poopcat: skipping {}: {e}", f.display());
+        }
     }
     Ok(())
 }
@@ -205,5 +207,97 @@ fn main() {
     if let Err(e) = run(opt) {
         eprintln!("poopcat: {e:#}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn make_filters(
+        tags: &[(&str, &str)],
+        since: Option<&str>,
+        until: Option<&str>,
+        pid: Option<u32>,
+    ) -> Filters {
+        Filters {
+            tags: tags
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+            since: since.map(|s| {
+                chrono::DateTime::parse_from_rfc3339(s)
+                    .unwrap()
+                    .with_timezone(&chrono::Utc)
+            }),
+            until: until.map(|s| {
+                chrono::DateTime::parse_from_rfc3339(s)
+                    .unwrap()
+                    .with_timezone(&chrono::Utc)
+            }),
+            pid,
+        }
+    }
+
+    #[test]
+    fn filter_by_tag() {
+        let f = make_filters(&[("svc", "api")], None, None, None);
+        let yes = Tagged::parse("#[svc=api,lv=trace] hello");
+        let no = Tagged::parse("#[svc=web] hello");
+        assert!(f.matches(&yes));
+        assert!(!f.matches(&no));
+    }
+
+    #[test]
+    fn filter_by_pid() {
+        let f = make_filters(&[], None, None, Some(42));
+        let yes = Tagged::parse("#[pid=42] hello");
+        let no = Tagged::parse("#[pid=99] hello");
+        let untagged = Tagged::parse("no tags");
+        assert!(f.matches(&yes));
+        assert!(!f.matches(&no));
+        assert!(f.matches(&untagged)); // no pid tag → not excluded
+    }
+
+    #[test]
+    fn filter_by_time_range() {
+        let f = make_filters(
+            &[],
+            Some("2026-03-08T12:00:00Z"),
+            Some("2026-03-08T14:00:00Z"),
+            None,
+        );
+        let before = Tagged::parse("#[ts=2026-03-08T11:00:00.000Z] too early");
+        let inside = Tagged::parse("#[ts=2026-03-08T13:00:00.000Z] just right");
+        let after = Tagged::parse("#[ts=2026-03-08T15:00:00.000Z] too late");
+        let no_ts = Tagged::parse("no timestamp");
+        assert!(!f.matches(&before));
+        assert!(f.matches(&inside));
+        assert!(!f.matches(&after));
+        assert!(f.matches(&no_ts)); // no ts tag → not excluded
+    }
+
+    #[test]
+    fn empty_filter_matches_all() {
+        let f = make_filters(&[], None, None, None);
+        assert!(!f.is_active());
+        assert!(f.matches(&Tagged::parse("anything")));
+        assert!(f.matches(&Tagged::parse("#[svc=api] tagged")));
+    }
+
+    #[test]
+    fn combined_filters() {
+        let f = make_filters(
+            &[("svc", "api")],
+            Some("2026-03-08T12:00:00Z"),
+            None,
+            Some(42),
+        );
+        let ok = Tagged::parse("#[svc=api,pid=42,ts=2026-03-08T13:00:00.000Z] match");
+        let wrong_svc = Tagged::parse("#[svc=web,pid=42,ts=2026-03-08T13:00:00.000Z] no");
+        let wrong_pid = Tagged::parse("#[svc=api,pid=99,ts=2026-03-08T13:00:00.000Z] no");
+        assert!(f.matches(&ok));
+        assert!(!f.matches(&wrong_svc));
+        assert!(!f.matches(&wrong_pid));
     }
 }

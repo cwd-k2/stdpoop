@@ -183,7 +183,7 @@ impl LshIndex {
 
     pub fn insert(&mut self, id: usize, signature: &[u64]) {
         for (band_idx, chunk) in signature.chunks(self.rows).enumerate().take(self.bands) {
-            let band_hash = hash_with_seed(bytemuck_u64_slice_as_bytes(chunk), band_idx as u64);
+            let band_hash = hash_with_seed(u64_slice_as_bytes(chunk), band_idx as u64);
             self.buckets[band_idx]
                 .entry(band_hash)
                 .or_default()
@@ -195,7 +195,7 @@ impl LshIndex {
     pub fn candidates(&self, signature: &[u64]) -> HashSet<usize> {
         let mut result = HashSet::new();
         for (band_idx, chunk) in signature.chunks(self.rows).enumerate().take(self.bands) {
-            let band_hash = hash_with_seed(bytemuck_u64_slice_as_bytes(chunk), band_idx as u64);
+            let band_hash = hash_with_seed(u64_slice_as_bytes(chunk), band_idx as u64);
             if let Some(ids) = self.buckets[band_idx].get(&band_hash) {
                 result.extend(ids);
             }
@@ -204,9 +204,8 @@ impl LshIndex {
     }
 }
 
-/// Safe reinterpretation of &[u64] as &[u8].
-fn bytemuck_u64_slice_as_bytes(slice: &[u64]) -> &[u8] {
-    unsafe { std::slice::from_raw_parts(slice.as_ptr() as *const u8, slice.len() * 8) }
+fn u64_slice_as_bytes(slice: &[u64]) -> &[u8] {
+    bytemuck::cast_slice(slice)
 }
 
 // ── Cluster helper ──
