@@ -86,8 +86,8 @@ Analyze the spool. Find patterns. Raise alarms when things smell worse than usua
 
 - [x] Webhook alert integration: `stdpoopctl stink --alert` sends POST to configured webhook when score exceeds threshold (uses curl; Slack-compatible JSON payload)
 - [x] Tag value redaction: `Redactor` now applies to tag values as well as payload (prevents PII leaking in `#[user=alice@corp.com]`)
-- [ ] MinHash for similar message clustering (cardinality reduction)
-- [ ] Count-Min Sketch for frequency at scale (>1K unique patterns; HashMap suffices below this)
+- [x] MinHash for similar message clustering: `stdpoopctl summarize --cluster` merges similar patterns via LSH
+- [x] Count-Min Sketch for frequency at scale: `stdpoopctl summarize --sketch` uses bounded-memory TopK tracker
 
 **What you get**: Your spool isn't just an archive — it's a signal. Stink Score tells you when something is rotting faster than usual, without you having to read a single line of logs.
 

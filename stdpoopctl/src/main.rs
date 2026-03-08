@@ -34,6 +34,12 @@ enum Cmd {
         /// Number of top messages to show
         #[arg(long, default_value_t = 10)]
         top: usize,
+        /// Use Count-Min Sketch for frequency (bounded memory for high cardinality)
+        #[arg(long)]
+        sketch: bool,
+        /// Cluster similar messages via MinHash/LSH before counting
+        #[arg(long)]
+        cluster: bool,
     },
     /// Compute stink score for recent spool data
     Stink {
@@ -119,16 +125,28 @@ struct MessageCount {
     count: usize,
 }
 
-fn summarize(spool_dir: &std::path::Path, minutes: u64, top: usize) -> Result<Summary> {
+fn summarize(
+    spool_dir: &std::path::Path,
+    minutes: u64,
+    top: usize,
+    use_sketch: bool,
+    use_cluster: bool,
+) -> Result<Summary> {
     let files = spool::list_spool_files(spool_dir)?;
     let cutoff = Utc::now() - Duration::minutes(minutes as i64);
 
-    let mut freq: HashMap<String, usize> = HashMap::new();
     let mut total_lines = 0;
     let mut files_scanned = 0;
 
+    // Collect frequencies: either HashMap or CMS-backed TopK
+    let mut freq: Option<HashMap<String, usize>> = if use_sketch { None } else { Some(HashMap::new()) };
+    let mut topk: Option<stdpoop_core::sketch::TopK> = if use_sketch {
+        Some(stdpoop_core::sketch::TopK::new(top, 2048, 4))
+    } else {
+        None
+    };
+
     for f in &files {
-        // Simple time filter by file modification time
         let meta = std::fs::metadata(f)?;
         if let Ok(modified) = meta.modified() {
             let modified: chrono::DateTime<Utc> = modified.into();
@@ -145,16 +163,34 @@ fn summarize(spool_dir: &std::path::Path, minutes: u64, top: usize) -> Result<Su
         for line in reader.lines() {
             let line = line?;
             total_lines += 1;
-
-            // Normalize the line: collapse numbers and hex to reduce cardinality
             let normalized = normalize_message(&line);
-            *freq.entry(normalized).or_default() += 1;
+
+            if let Some(ref mut f) = freq {
+                *f.entry(normalized).or_default() += 1;
+            } else if let Some(ref mut tk) = topk {
+                tk.insert(&normalized);
+            }
         }
     }
 
-    let mut sorted: Vec<_> = freq.into_iter().collect();
-    sorted.sort_by(|a, b| b.1.cmp(&a.1));
-    sorted.truncate(top);
+    let sorted: Vec<(String, usize)> = if let Some(freq) = freq {
+        let working = if use_cluster {
+            stdpoop_core::sketch::cluster_patterns(freq, 0.4)
+        } else {
+            freq.into_iter().collect()
+        };
+        let mut v = working;
+        v.sort_by(|a, b| b.1.cmp(&a.1));
+        v.truncate(top);
+        v
+    } else {
+        // TopK path (sketch mode)
+        topk.unwrap()
+            .into_sorted()
+            .into_iter()
+            .map(|(k, v)| (k, v as usize))
+            .collect()
+    };
 
     Ok(Summary {
         files_scanned,
@@ -587,9 +623,11 @@ fn run(opt: Opt) -> Result<()> {
             spool,
             minutes,
             top,
+            sketch,
+            cluster,
         } => {
             let spool_dir = spool.unwrap_or(config.spool.dir);
-            let summary = summarize(&spool_dir, minutes, top)?;
+            let summary = summarize(&spool_dir, minutes, top, sketch, cluster)?;
             println!("{}", serde_json::to_string_pretty(&summary)?);
         }
         Cmd::Stink {
