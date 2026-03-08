@@ -31,9 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build image
-        run: docker build -t stdpoop .
-      - name: Smoke test
-        run: |
-          echo "hello from CI" | docker run --rm -i -v /tmp/spool:/var/spool/stdpoop stdpoop
-          docker run --rm -v /tmp/spool:/var/spool/stdpoop --entrypoint poopcat stdpoop /var/spool/stdpoop
+      - name: Build images
+        run: make docker-build
+      - name: Full test suite
+        run: make docker-test-all
