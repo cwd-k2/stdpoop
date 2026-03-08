@@ -24,6 +24,7 @@ RUN mkdir -p stdpoop-core/src poopd/src poopcat/src stdpoopctl/src \
 # Build real source
 COPY stdpoop-core/src stdpoop-core/src
 COPY poopd/src poopd/src
+COPY poopd/tests poopd/tests
 COPY poopcat/src poopcat/src
 COPY stdpoopctl/src stdpoopctl/src
 RUN cargo build --release

@@ -96,6 +96,51 @@ fn should_rotate(spool: &SpoolFile, rotate_bytes: u64, rotate_sec: u64) -> bool 
     spool.bytes_written >= rotate_bytes || spool.opened_at.elapsed().as_secs() >= rotate_sec
 }
 
+/// Read a line from `reader`, checking the `shutdown` flag on EINTR.
+///
+/// Unlike `BufReader::read_until`, this does not blindly retry on
+/// `ErrorKind::Interrupted`.  When SIGTERM delivers EINTR to the blocking
+/// `read(2)`, this function notices the flag and returns `Ok(false)`,
+/// allowing the caller to break out of the main loop.
+fn read_line_interruptible(
+    reader: &mut io::BufReader<Box<dyn io::Read>>,
+    buf: &mut Vec<u8>,
+    shutdown: &AtomicBool,
+) -> io::Result<bool> {
+    buf.clear();
+    loop {
+        let (found, consumed) = {
+            let available = match reader.fill_buf() {
+                Ok(b) => b,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {
+                    if shutdown.load(Ordering::Relaxed) {
+                        return Ok(false);
+                    }
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
+            if available.is_empty() {
+                return Ok(!buf.is_empty());
+            }
+            match available.iter().position(|&b| b == b'\n') {
+                Some(pos) => {
+                    buf.extend_from_slice(&available[..pos]);
+                    (true, pos + 1)
+                }
+                None => {
+                    buf.extend_from_slice(available);
+                    (false, available.len())
+                }
+            }
+        };
+        reader.consume(consumed);
+        if found {
+            return Ok(true);
+        }
+    }
+}
+
 /// Load config and apply CLI overrides.
 fn load_config(
     path: &std::path::Path,
@@ -152,12 +197,16 @@ fn run(opt: Opt) -> Result<()> {
     #[cfg(unix)]
     {
         signal_hook::flag::register(signal_hook::consts::SIGHUP, Arc::clone(&reload))?;
-        // SIGTERM: set flag → graceful shutdown after the current line.
-        // This replaces the default handler, so SIGTERM alone won't kill the
-        // process.  If poopd is blocked on a read with no data flowing, a
-        // second SIGTERM or SIGKILL is needed (standard systemd behaviour
-        // via TimeoutStopSec).
         signal_hook::flag::register(signal_hook::consts::SIGTERM, Arc::clone(&shutdown))?;
+        // signal_hook registers handlers with SA_RESTART, which causes read(2)
+        // to auto-restart after SIGTERM instead of returning EINTR.  Remove
+        // SA_RESTART so our read loop can notice the shutdown flag.
+        unsafe {
+            let mut sa: libc::sigaction = std::mem::zeroed();
+            libc::sigaction(libc::SIGTERM, std::ptr::null(), &mut sa);
+            sa.sa_flags &= !libc::SA_RESTART;
+            libc::sigaction(libc::SIGTERM, &sa, std::ptr::null_mut());
+        }
     }
 
     // Input source
@@ -167,10 +216,11 @@ fn run(opt: Opt) -> Result<()> {
         Box::new(io::stdin())
     };
 
-    let reader = io::BufReader::new(input);
+    let mut reader = io::BufReader::new(input);
     let mut current: Option<SpoolFile> = Some(SpoolFile::open(&spool_dir, compress_level)?);
+    let mut line_buf = Vec::new();
 
-    for line in reader.split(b'\n') {
+    loop {
         // SIGTERM: graceful shutdown
         if shutdown.load(Ordering::Relaxed) {
             eprintln!("poopd: shutting down (SIGTERM)");
@@ -204,13 +254,21 @@ fn run(opt: Opt) -> Result<()> {
             }
         }
 
-        let line = match line {
-            Ok(l) => l,
+        match read_line_interruptible(&mut reader, &mut line_buf, &shutdown) {
+            Ok(true) => {}
+            Ok(false) => {
+                if shutdown.load(Ordering::Relaxed) {
+                    eprintln!("poopd: shutting down (SIGTERM)");
+                }
+                break;
+            }
             Err(e) => {
                 eprintln!("poopd: read error: {e}");
                 break;
             }
-        };
+        }
+
+        let line = std::mem::take(&mut line_buf);
 
         // Process line through tag/route/redact pipeline
         let output = if use_tags {

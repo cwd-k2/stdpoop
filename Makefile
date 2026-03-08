@@ -1,4 +1,4 @@
-.PHONY: build test lint fmt fmt-check clean docker-build docker-check docker-test demo dev
+.PHONY: build test lint fmt fmt-check clean docker-build docker-check docker-test docker-test-sigterm demo dev
 
 # ── Local (inside dev container) ──────────────────────
 
@@ -44,6 +44,12 @@ docker-test: docker-build
 	@docker run --rm -v /tmp/stdpoop-test:/var/spool/stdpoop --entrypoint sh $(RUNTIME_IMG) \
 		-c 'poopcat $$(find /var/spool/stdpoop -name "*.zst" | head -1)'
 	@echo "=== passed ==="
+
+docker-test-sigterm: docker-build
+	@echo "=== SIGTERM smoke test ==="
+	@docker run --rm \
+		-v $(CURDIR)/tests:/tests:ro \
+		--entrypoint sh $(RUNTIME_IMG) /tests/sigterm-smoke.sh
 
 demo: docker-build
 	@echo "=== noisy-server demo (5 sec) ==="

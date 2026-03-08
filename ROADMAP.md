@@ -62,7 +62,7 @@ Fix data-loss bugs and robustness gaps discovered through domain research before
 
 - [x] Integration tests: roundtrip, tag injection, zstd frame validity, compression level validation (4 tests in `poopd/tests/`)
 - [x] Fix clippy warnings: `if let` chains, derivable `Default` impls
-- [ ] SIGTERM smoke test in Docker (signal behaviour is platform-dependent)
+- [x] SIGTERM smoke test in Docker: `make docker-test-sigterm` (signal behaviour is platform-dependent)
 
 ### Also fixed
 
