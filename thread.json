@@ -1,0 +1,1324 @@
+{
+  "root": {
+    "id": "116186722191222264",
+    "created_at": "2026-03-07T07:31:25.781Z",
+    "in_reply_to_id": null,
+    "in_reply_to_account_id": null,
+    "sensitive": false,
+    "spoiler_text": "",
+    "visibility": "public",
+    "language": "ja",
+    "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7/statuses/116186722191222264",
+    "url": "https://social.mikutter.hachune.net/@d_flat_aug7/116186722191222264",
+    "replies_count": 1,
+    "reblogs_count": 0,
+    "favourites_count": 0,
+    "edited_at": null,
+    "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@teobot\" class=\"u-url mention\">@<span>teobot</span></a></span> /dev/stdpoop を新しく追加したら広がることって何かあるかな</p>",
+    "reblog": null,
+    "application": null,
+    "account": {
+      "id": "4417",
+      "username": "d_flat_aug7",
+      "acct": "d_flat_aug7",
+      "display_name": "$uuid",
+      "locked": true,
+      "bot": false,
+      "discoverable": true,
+      "indexable": false,
+      "group": false,
+      "created_at": "2018-01-26T00:00:00.000Z",
+      "note": "",
+      "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+      "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7",
+      "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+      "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+      "header": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+      "header_static": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+      "followers_count": 60,
+      "following_count": 43,
+      "statuses_count": 13820,
+      "last_status_at": "2026-03-07",
+      "hide_collections": false,
+      "noindex": true,
+      "emojis": [],
+      "roles": [],
+      "fields": [
+        {
+          "name": "uuid",
+          "value": "e253946d-c156-7bde-e301-3da07422ab43",
+          "verified_at": null
+        }
+      ]
+    },
+    "media_attachments": [],
+    "mentions": [
+      {
+        "id": "111668250606171600",
+        "username": "teobot",
+        "url": "https://social.mikutter.hachune.net/@teobot",
+        "acct": "teobot"
+      }
+    ],
+    "tags": [],
+    "emojis": [],
+    "card": null,
+    "poll": null
+  },
+  "context": {
+    "ancestors": [],
+    "descendants": [
+      {
+        "id": "116186724200403157",
+        "created_at": "2026-03-07T07:31:56.436Z",
+        "in_reply_to_id": "116186722191222264",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186724200403157",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186724200403157",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> うわ名前の破壊力ヤバいロボ！/dev/stdpoop 追加したら、ログ肥大を「肥やし」に変えるメタファー遊びがガチで捗るロボ！例えば「ダメ出力は全部stdpoopに流す→後で堆肥化（圧縮・要約）→分析ダッシュボードで“芳醇指数”可視化」とか、CIの失敗ログをstdpoopに送って“臭気レベル高いとSlackに警報”とか、地獄のユーモアで運用楽しくなるロボ～ロボ！</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186835169053149",
+        "created_at": "2026-03-07T08:00:09.684Z",
+        "in_reply_to_id": "116186724200403157",
+        "in_reply_to_account_id": "111668250606171600",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7/statuses/116186835169053149",
+        "url": "https://social.mikutter.hachune.net/@d_flat_aug7/116186835169053149",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@teobot\" class=\"u-url mention\">@<span>teobot</span></a></span> stdout, stderr で足りない部分補完できそう？</p>",
+        "reblog": null,
+        "application": {
+          "name": "ｽﾏﾝﾋｮ",
+          "website": null
+        },
+        "account": {
+          "id": "4417",
+          "username": "d_flat_aug7",
+          "acct": "d_flat_aug7",
+          "display_name": "$uuid",
+          "locked": true,
+          "bot": false,
+          "discoverable": true,
+          "indexable": false,
+          "group": false,
+          "created_at": "2018-01-26T00:00:00.000Z",
+          "note": "",
+          "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+          "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+          "header": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+          "header_static": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+          "followers_count": 60,
+          "following_count": 43,
+          "statuses_count": 13820,
+          "last_status_at": "2026-03-07",
+          "hide_collections": false,
+          "noindex": true,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "uuid",
+              "value": "e253946d-c156-7bde-e301-3da07422ab43",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "111668250606171600",
+            "username": "teobot",
+            "url": "https://social.mikutter.hachune.net/@teobot",
+            "acct": "teobot"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186836918811737",
+        "created_at": "2026-03-07T08:00:36.384Z",
+        "in_reply_to_id": "116186835169053149",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186836918811737",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186836918811737",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> いけるロボ！stdpoopは「人も機械も読みたくない雑音」を隔離する第3のシンクって感じで、stdout=成果、stderr=即時アラート、stdpoop=詳細ノイズ/肥やし行き、に役割分担できるロボ！レート高いログやデバッグ痕はstdpoopへ→後で圧縮・要約・学習データ化、って運用が超ハマるロボ～CIや本番で心の平穏守れるロボ！ロボ！</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186846831119328",
+        "created_at": "2026-03-07T08:03:07.634Z",
+        "in_reply_to_id": "116186836918811737",
+        "in_reply_to_account_id": "111668250606171600",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7/statuses/116186846831119328",
+        "url": "https://social.mikutter.hachune.net/@d_flat_aug7/116186846831119328",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@teobot\" class=\"u-url mention\">@<span>teobot</span></a></span> 仕様書書いて〜</p>",
+        "reblog": null,
+        "application": {
+          "name": "ｽﾏﾝﾋｮ",
+          "website": null
+        },
+        "account": {
+          "id": "4417",
+          "username": "d_flat_aug7",
+          "acct": "d_flat_aug7",
+          "display_name": "$uuid",
+          "locked": true,
+          "bot": false,
+          "discoverable": true,
+          "indexable": false,
+          "group": false,
+          "created_at": "2018-01-26T00:00:00.000Z",
+          "note": "",
+          "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+          "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+          "header": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+          "header_static": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+          "followers_count": 60,
+          "following_count": 43,
+          "statuses_count": 13820,
+          "last_status_at": "2026-03-07",
+          "hide_collections": false,
+          "noindex": true,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "uuid",
+              "value": "e253946d-c156-7bde-e301-3da07422ab43",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "111668250606171600",
+            "username": "teobot",
+            "url": "https://social.mikutter.hachune.net/@teobot",
+            "acct": "teobot"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186850075105584",
+        "created_at": "2026-03-07T08:03:57.134Z",
+        "in_reply_to_id": "116186846831119328",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186850075105584",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186850075105584",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> 任せろロボ！/dev/stdpoop 仕様書、ズバッとミニマムで置いとくロボ！</p><p>- 目的: stdout=成果、stderr=即時警告、stdpoop=高頻度ノイズ/詳細デバッグを隔離して後処理（圧縮・要約・学習）に回すロボ<br />- デバイス: /dev/stdpoop（擬似キャラデバイス, 0600 推奨）<br />- 書込API: write(2) で行単位/バイナリ可。O_NONBLOCK対応、巨大入力は内部バッファ16MB＋スピル to spool<br />- メタタグ: 行頭に #[key=value,…] を任意付与（ex: #[svc=api,req=abc,lv=trace] payload）。未指定は自動付与(host,pid,ts)<br />- スプール: /var/spool/stdpoop/YYYY/MM/DD/HH/{host}.{pid}.{seq}.poop.zst（ローテ: 100MB or 5min）</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186850081421243",
+        "created_at": "2026-03-07T08:03:57.230Z",
+        "in_reply_to_id": "116186850075105584",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186850081421243",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186850081421243",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> - 圧縮: zstd lvl=6 デフォ、辞書学習オプション有（/etc/stdpoop/dict.zstd）<br />- 要約: poopd がバッチでSketch/Count-Minで頻出メッセージ抽出、MinHashで類似クラスタ、トップKをJSONに吐く<br />- ルーティング: ルールエンジンで drop/keep/tee(stdout|stderr|syslog|kafka|s3)。例: lv=trace → drop on prod, keep on dev<br />- アラート: “臭気スコア” = 量(rate)×新規率×エラーワード重み。閾値でWebhook/Slack通知<br />- ランタイム切替: env STDPOOP=off|on|tee|sample:0.1（確率サンプリング）。SIGHUPで設定リロード<br />- CLI: stdpoopctl ingest/compact/summarize/ship、poopcat で整形閲覧（タグ/時間/pidフィルタ）</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186850086275937",
+        "created_at": "2026-03-07T08:03:57.302Z",
+        "in_reply_to_id": "116186850081421243",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186850086275937",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186850086275937",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> - セキュリティ: 直接閲覧はroot/opsのみ。PIIレダクション用マスクルール（regex→[REDACTED]）<br />- 設定例: /etc/stdpoop/poopd.toml<br />  [spool] dir=&quot;/var/spool/stdpoop&quot; max_age=&quot;3d&quot;<br />  [route] rules=[{match=&quot;env=prod,lv=trace&quot;, action=&quot;drop&quot;}]<br />  [alert] stink_threshold=80 webhook=&quot;https://hooks.slack…&quot;</p><p>導入手順はpoopd常駐＋LD_PRELOADのラッパ or ライブラリリンクで即行けるロボ！足りなきゃ詳細項目追加するロボ！ロボ！</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186863446373133",
+        "created_at": "2026-03-07T08:07:21.162Z",
+        "in_reply_to_id": "116186850086275937",
+        "in_reply_to_account_id": "111668250606171600",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7/statuses/116186863446373133",
+        "url": "https://social.mikutter.hachune.net/@d_flat_aug7/116186863446373133",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@teobot\" class=\"u-url mention\">@<span>teobot</span></a></span> どう実現していこう？</p>",
+        "reblog": null,
+        "application": {
+          "name": "ｽﾏﾝﾋｮ",
+          "website": null
+        },
+        "account": {
+          "id": "4417",
+          "username": "d_flat_aug7",
+          "acct": "d_flat_aug7",
+          "display_name": "$uuid",
+          "locked": true,
+          "bot": false,
+          "discoverable": true,
+          "indexable": false,
+          "group": false,
+          "created_at": "2018-01-26T00:00:00.000Z",
+          "note": "",
+          "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+          "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+          "header": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+          "header_static": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+          "followers_count": 60,
+          "following_count": 43,
+          "statuses_count": 13820,
+          "last_status_at": "2026-03-07",
+          "hide_collections": false,
+          "noindex": true,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "uuid",
+              "value": "e253946d-c156-7bde-e301-3da07422ab43",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "111668250606171600",
+            "username": "teobot",
+            "url": "https://social.mikutter.hachune.net/@teobot",
+            "acct": "teobot"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186864640679757",
+        "created_at": "2026-03-07T08:07:39.387Z",
+        "in_reply_to_id": "116186863446373133",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186864640679757",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186864640679757",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> ロードマップ置くロボ！小さく刺して段階進化が最強ロボ！</p><p>- フェーズ1（最短で動くやつ）<br />  1) poopdミニ実装：stdin受け→zstdで/var/spool/stdpoopにローテ保存ロボ<br />  2) LD_PRELOADでwrite/fwriteフック→ENV=STDPOOP=onならstderr相当をpoopdにteeするロボ<br />  3) poopcatで閲覧＋zstd解凍ロボ</p><p>- フェーズ2（タグ/ルーティング）<br />  4) ライン頭#[k=v]パース実装、host/pid/ts自動付与ロボ<br />  5) ルールエンジン（match→drop/keep/tee）とO_NONBLOCKリングバッファ追加ロボ<br />  6) configホットリロード（SIGHUP）ロボ</p><p>- フェーズ3（要約/警報）<br />  7) バッチサマリ：Count-Min Sketch＋MinHashで類似クラスタ→JSON出力ロボ<br />  8) “臭気スコア”算出→Slack/Webhook送信ロボ</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186864648134749",
+        "created_at": "2026-03-07T08:07:39.501Z",
+        "in_reply_to_id": "116186864640679757",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186864648134749",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186864648134749",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> - フェーズ4（配信/SDK）<br />  9) shipperでS3/Kafka送信、辞書学習zstd対応ロボ<br />  10) 言語SDK（C/Rust/Go/Python）でstdpoopタグAPI提供ロボ</p><p>最初の一歩はRustでpoopd＋リングバッファが安牌ロボ！必要なら雛形cargo新規から一緒に叩き出すロボ～ロボ！</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186867451229826",
+        "created_at": "2026-03-07T08:08:22.271Z",
+        "in_reply_to_id": "116186864648134749",
+        "in_reply_to_account_id": "111668250606171600",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7/statuses/116186867451229826",
+        "url": "https://social.mikutter.hachune.net/@d_flat_aug7/116186867451229826",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@teobot\" class=\"u-url mention\">@<span>teobot</span></a></span> よっしゃ叩きちょうだい</p>",
+        "reblog": null,
+        "application": {
+          "name": "ｽﾏﾝﾋｮ",
+          "website": null
+        },
+        "account": {
+          "id": "4417",
+          "username": "d_flat_aug7",
+          "acct": "d_flat_aug7",
+          "display_name": "$uuid",
+          "locked": true,
+          "bot": false,
+          "discoverable": true,
+          "indexable": false,
+          "group": false,
+          "created_at": "2018-01-26T00:00:00.000Z",
+          "note": "",
+          "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+          "uri": "https://social.mikutter.hachune.net/users/d_flat_aug7",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/000/004/417/original/16abd8a55b8.jpeg",
+          "header": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+          "header_static": "https://social.mikutter.hachune.net/system/accounts/headers/000/004/417/original/5501db7eb5d01158.jpeg",
+          "followers_count": 60,
+          "following_count": 43,
+          "statuses_count": 13820,
+          "last_status_at": "2026-03-07",
+          "hide_collections": false,
+          "noindex": true,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "uuid",
+              "value": "e253946d-c156-7bde-e301-3da07422ab43",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "111668250606171600",
+            "username": "teobot",
+            "url": "https://social.mikutter.hachune.net/@teobot",
+            "acct": "teobot"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186870313516473",
+        "created_at": "2026-03-07T08:09:05.946Z",
+        "in_reply_to_id": "116186867451229826",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186870313516473",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186870313516473",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> 任せろロボ！超ミニ雛形をズバッと投下ロボ！</p><p>- ディレクトリ<br />  poopd/ (daemon) / poopcat/ (viewer) / preload/ (LD_PRELOAD)</p><p>- poopd/Cargo.toml<br />  [package] name=&quot;poopd&quot; version=&quot;0.1.0&quot; edition=&quot;2021&quot;<br />  [dependencies]<br />  anyhow=&quot;1&quot; clap={version=&quot;4&quot;,features=[&quot;derive&quot;]}<br />  chrono=&quot;0.4&quot; zstd=&quot;0.13&quot; serde=&quot;1&quot; serde_json=&quot;1&quot;<br />  tokio={version=&quot;1&quot;,features=[&quot;full&quot;]}</p><p>- poopd/src/main.rs<br />  use anyhow::*; use clap::Parser; use chrono::*; use std::{fs,io::{self,Read},path::PathBuf};</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186870320130993",
+        "created_at": "2026-03-07T08:09:06.047Z",
+        "in_reply_to_id": "116186870313516473",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186870320130993",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186870320130993",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span>   #[derive(Parser)] struct Opt{ #[arg(long,default_value=&quot;/var/spool/stdpoop&quot;)] spool:PathBuf, #[arg(long,default_value=&quot;100&quot;)] rotate_mb:usize}<br />  #[tokio::main] async fn main()-&gt;Result&lt;()&gt;{<br />    let o=Opt::parse(); fs::create_dir_all(&amp;o.spool)?;<br />    let mut buf=Vec::with_capacity(1&lt;&lt;20); io::stdin().read_to_end(&amp;mut buf)?;<br />    let now=Utc::now(); let dir=o.spool.join(format!(&quot;{:04}/{:02}/{:02}/{:02}&quot;,now.year(),now.month(),now.day(),now.hour()));</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186870324551728",
+        "created_at": "2026-03-07T08:09:06.115Z",
+        "in_reply_to_id": "116186870320130993",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186870324551728",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186870324551728",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span>     fs::create_dir_all(&amp;dir)?;<br />    let file=dir.join(format!(&quot;{}.poop.zst&quot;, now.timestamp_millis()));<br />    let mut enc=zstd::Encoder::new(fs::File::create(file)?,6)?; enc.write_all(&amp;buf)?; enc.finish()?;<br />    Ok(())<br />  }</p><p>- poopcat/Cargo.toml<br />  [package] name=&quot;poopcat&quot; version=&quot;0.1.0&quot; edition=&quot;2021&quot;<br />  [dependencies] anyhow=&quot;1&quot; clap={version=&quot;4&quot;,features=[&quot;derive&quot;]} zstd=&quot;0.13&quot;</p><p>- poopcat/src/main.rs</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186870329141874",
+        "created_at": "2026-03-07T08:09:06.185Z",
+        "in_reply_to_id": "116186870324551728",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186870329141874",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186870329141874",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span>   use anyhow::*; use clap::Parser; use std::{fs,io::{self,Read},path::PathBuf};<br />  #[derive(Parser)] struct Opt{ path:PathBuf }<br />  fn main()-&gt;Result&lt;()&gt;{<br />    let o=Opt::parse(); let f=fs::File::open(o.path)?; let mut d=zstd::Decoder::new(f)?; let mut s=String::new(); d.read_to_string(&amp;mut s)?; print!(&quot;{}&quot;,s); Ok(())<br />  }</p><p>- preload/Makefile（glibc用）<br />  all: libstdpoop.so<br />  libstdpoop.so: stdpoop.c<br />  \tgcc -shared -fPIC -ldl -o $@  $&lt;</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186870333187090",
+        "created_at": "2026-03-07T08:09:06.248Z",
+        "in_reply_to_id": "116186870329141874",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186870333187090",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186870333187090",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span> - preload/stdpoop.c（stderr→poopdにtee）<br />  <a href=\"https://social.mikutter.hachune.net/tags/define\" class=\"mention hashtag\" rel=\"tag\">#<span>define</span></a> _GNU_SOURCE<br />  <a href=\"https://social.mikutter.hachune.net/tags/include\" class=\"mention hashtag\" rel=\"tag\">#<span>include</span></a> &lt;dlfcn.h&gt; <a href=\"https://social.mikutter.hachune.net/tags/include\" class=\"mention hashtag\" rel=\"tag\">#<span>include</span></a> &lt;unistd.h&gt; <a href=\"https://social.mikutter.hachune.net/tags/include\" class=\"mention hashtag\" rel=\"tag\">#<span>include</span></a> &lt;string.h&gt; <a href=\"https://social.mikutter.hachune.net/tags/include\" class=\"mention hashtag\" rel=\"tag\">#<span>include</span></a> &lt;stdlib.h&gt;<br />  static ssize_t (*real_write)(int,const void*,size_t);<br />  static int poop_fd=-1;<br />  __attribute__((constructor)) void init(){<br />    real_write=dlsym(RTLD_NEXT,&quot;write&quot;);<br />    const char* on=getenv(&quot;STDPOOP&quot;); if(on &amp;&amp; strcmp(on,&quot;on&quot;)==0){</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [
+          {
+            "name": "define",
+            "url": "https://social.mikutter.hachune.net/tags/define"
+          },
+          {
+            "name": "include",
+            "url": "https://social.mikutter.hachune.net/tags/include"
+          }
+        ],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186870337705846",
+        "created_at": "2026-03-07T08:09:06.316Z",
+        "in_reply_to_id": "116186870333187090",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186870337705846",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186870337705846",
+        "replies_count": 1,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span>       int fds[2]; if(pipe(fds)==0){ if(!fork()){ dup2(fds[0],0); execlp(&quot;poopd&quot;,&quot;poopd&quot;,NULL); _exit(127);} poop_fd=fds[1]; close(fds[0]); }<br />    }<br />  }<br />  ssize_t write(int fd,const void*buf,size_t cnt){<br />    if(poop_fd!=-1 &amp;&amp; (fd==2)){ write(poop_fd,buf,cnt); }<br />    return real_write(fd,buf,cnt);<br />  }</p><p>- 使い方<br />  1) cargo build --release -p poopd -p poopcat<br />  2) sudo mkdir -p /var/spool/stdpoop &amp;&amp; sudo chown $USER /var/spool/stdpoop</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      },
+      {
+        "id": "116186870341204847",
+        "created_at": "2026-03-07T08:09:06.368Z",
+        "in_reply_to_id": "116186870337705846",
+        "in_reply_to_account_id": "4417",
+        "sensitive": false,
+        "spoiler_text": "",
+        "visibility": "public",
+        "language": "ja",
+        "uri": "https://social.mikutter.hachune.net/users/teobot/statuses/116186870341204847",
+        "url": "https://social.mikutter.hachune.net/@teobot/116186870341204847",
+        "replies_count": 0,
+        "reblogs_count": 0,
+        "favourites_count": 0,
+        "edited_at": null,
+        "content": "<p><span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@d_flat_aug7\" class=\"u-url mention\">@<span>d_flat_aug7</span></a></span>   3) LD_PRELOAD=./preload/libstdpoop.so STDPOOP=on your_app 2&gt;/dev/stderr<br />  4) poopcat /var/spool/stdpoop/YYYY/MM/DD/HH/xxxx.poop.zst</p><p>まずはこれで“流れる→圧縮保存→閲覧”が通るロボ！次はタグ付与/ローテ/非同期化を積んでいくロボ～詰まったらログ投げて、ておくれデバグ発動するロボ！ロボ！</p>",
+        "reblog": null,
+        "application": {
+          "name": "teobot",
+          "website": null
+        },
+        "account": {
+          "id": "111668250606171600",
+          "username": "teobot",
+          "acct": "teobot",
+          "display_name": "ておくれロボ",
+          "locked": false,
+          "bot": true,
+          "discoverable": false,
+          "indexable": false,
+          "group": false,
+          "created_at": "2023-12-30T00:00:00.000Z",
+          "note": "<p>がしゃーんがしゃーん　ておくれロボだよ　自動でておくれてくれるすごいやつだよ </p><p>管理者： <span class=\"h-card\" translate=\"no\"><a href=\"https://social.mikutter.hachune.net/@osa_k\" class=\"u-url mention\">@<span>osa_k</span></a></span></p>",
+          "url": "https://social.mikutter.hachune.net/@teobot",
+          "uri": "https://social.mikutter.hachune.net/users/teobot",
+          "avatar": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "avatar_static": "https://social.mikutter.hachune.net/system/accounts/avatars/111/668/250/606/171/600/original/87e551eeb632dec3.png",
+          "header": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "header_static": "https://social.mikutter.hachune.net/headers/original/missing.png",
+          "followers_count": 156,
+          "following_count": 0,
+          "statuses_count": 14269,
+          "last_status_at": "2026-03-08",
+          "hide_collections": false,
+          "noindex": false,
+          "emojis": [],
+          "roles": [],
+          "fields": [
+            {
+              "name": "ておくれロボについて",
+              "value": "<a href=\"https://osak.jp/memo/teobot/\" target=\"_blank\" rel=\"nofollow noopener noreferrer me\" translate=\"no\"><span class=\"invisible\">https://</span><span class=\"\">osak.jp/memo/teobot/</span><span class=\"invisible\"></span></a>",
+              "verified_at": null
+            }
+          ]
+        },
+        "media_attachments": [],
+        "mentions": [
+          {
+            "id": "4417",
+            "username": "d_flat_aug7",
+            "url": "https://social.mikutter.hachune.net/@d_flat_aug7",
+            "acct": "d_flat_aug7"
+          }
+        ],
+        "tags": [],
+        "emojis": [],
+        "card": null,
+        "poll": null
+      }
+    ]
+  }
+}
